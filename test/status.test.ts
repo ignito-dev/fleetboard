@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { History, SAMPLE_INTERVAL_MS } from "../src/history.ts";
-import { summarizeFleet, summarizeMachine } from "../src/summary.ts";
+import { isVisibleOnWall, OFFLINE_HIDE_MS, summarizeFleet, summarizeMachine } from "../src/summary.ts";
 import type { MachineState } from "../src/t3/connection.ts";
 import { applyShellItem } from "../src/t3/shell.ts";
 import { deriveStatus, hasUnseenCompletion } from "../src/t3/status.ts";
@@ -35,6 +35,7 @@ const machine = (threads: ThreadShell[]): MachineState => ({
   phase: "online",
   error: null,
   lastSeenAt: null,
+  offlineSince: null,
   host: null,
   threads: new Map(threads.map((entry) => [entry.id, entry])),
   projects: new Map([["p1", { id: "p1", title: "Project" }]]),
@@ -316,4 +317,16 @@ test("graph windows follow elapsed time, mark downtime and bound long trends", (
   assert.ok(day.series.t.length <= 241);
   assert.equal(day.series.t.at(-1), 86400000);
   assert.ok(day.series.t[0]! <= 360000);
+});
+
+test("offline machines stay on the wall for five minutes, then disappear", () => {
+  const droppedAt = 1_000_000;
+  const offline = { phase: "offline" as const, lastSeenAt: droppedAt - 10_000, offlineSince: droppedAt };
+  assert.equal(isVisibleOnWall(offline, droppedAt), true);
+  assert.equal(isVisibleOnWall(offline, droppedAt + OFFLINE_HIDE_MS - 1), true);
+  assert.equal(isVisibleOnWall(offline, droppedAt + OFFLINE_HIDE_MS), false);
+  assert.equal(isVisibleOnWall({ phase: "offline", lastSeenAt: droppedAt, offlineSince: null }, droppedAt + OFFLINE_HIDE_MS), false);
+  for (const phase of ["online", "connecting", "unauthorized", "incompatible"] as const) {
+    assert.equal(isVisibleOnWall({ phase, lastSeenAt: droppedAt, offlineSince: droppedAt }, droppedAt + OFFLINE_HIDE_MS * 10), true);
+  }
 });

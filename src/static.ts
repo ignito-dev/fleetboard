@@ -49,11 +49,14 @@ const RETIRED = new Map([
   ["terminal-neon", "terminal"],
 ]);
 
+export const DEFAULT_THEME = "split-pane";
+
 /** Keep saved displays and bookmarks working, without taking names away from drop-ins. */
-export async function resolveTheme(id = "default", builtInOnly = false): Promise<string> {
-  const replacement = RETIRED.get(id);
-  if (!replacement) return id;
-  if (!builtInOnly && await stat(join(USER_THEMES, id, "theme.css")).catch(() => null)) return id;
+export async function resolveTheme(id = DEFAULT_THEME, builtInOnly = false): Promise<string> {
+  const theme = id || DEFAULT_THEME;
+  const replacement = RETIRED.get(theme);
+  if (!replacement) return theme;
+  if (!builtInOnly && await stat(join(USER_THEMES, theme, "theme.css")).catch(() => null)) return theme;
   return replacement;
 }
 

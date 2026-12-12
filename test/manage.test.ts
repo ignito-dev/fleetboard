@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFileSync, statSync } from "node:fs";
 import { SAMPLE_INTERVAL_MS } from "../src/history.ts";
+import { OFFLINE_HIDE_MS } from "../src/summary.ts";
 import { fixture } from "./helpers.ts";
 import { machineServer } from "./machine-server.ts";
 import { loadMachines } from "../src/machines.ts";
@@ -29,7 +30,7 @@ test("owner alone can manage, settings are per display and revocation is immedia
   assert.equal((await owner("manage/displays/edit", { id, name: "Den", theme: "terminal" })).status, 200);
   await restart();
   assert.equal((await a<State>("state")).data.display.theme, "terminal");
-  assert.equal((await b<State>("state")).data.display.theme, "default");
+  assert.equal((await b<State>("state")).data.display.theme, "split-pane");
   assert.equal((await owner("manage/displays/unlink", { id })).status, 200);
   assert.equal((await a("state")).status, 401);
   assert.equal((await b("state")).status, 200);
@@ -109,4 +110,41 @@ test("the hub samples without a display, restores on restart and trims saved rea
   assert.deepEqual((await trend()).t, full.t.slice(-60));
   await owner("manage/machines/remove", { id });
   assert.deepEqual(JSON.parse(readFileSync(file, "utf8")), {});
+});
+
+test("an offline machine stays on the wall for five minutes, then hides while staying in Manage", async t => {
+  const { owner, install } = await fixture(t);
+  const server = await machineServer();
+  let closed = false;
+  t.after(() => { if (!closed) server.close(); });
+  await install();
+  assert.equal((await owner("manage/machines/add", { url: server.url, token: server.token, name: "Laptop" })).status, 200);
+
+  const pollState = async () => (await owner<{ configuredMachines: number; machines: { name: string; phase: string }[] }>("state")).data;
+  for (let i = 0; i < 40 && (await pollState()).machines[0]?.phase !== "online"; i++) {
+    await new Promise(resolve => setTimeout(resolve, 25));
+  }
+  assert.equal((await pollState()).machines[0]?.phase, "online");
+
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
+  server.close();
+  closed = true;
+  for (let i = 0; i < 40 && (await pollState()).machines[0]?.phase !== "offline"; i++) {
+    await new Promise(resolve => setTimeout(resolve, 25));
+  }
+  assert.equal((await pollState()).machines[0]?.phase, "offline");
+
+  t.mock.timers.tick(OFFLINE_HIDE_MS - 1000);
+  const stillVisible = await pollState();
+  assert.equal(stillVisible.machines.length, 1);
+  assert.equal(stillVisible.configuredMachines, 1);
+
+  t.mock.timers.tick(1000);
+  const hidden = await pollState();
+  assert.equal(hidden.machines.length, 0);
+  assert.equal(hidden.configuredMachines, 1);
+
+  const admin = (await owner<{ machines: { name: string; phase: string }[] }>("manage")).data;
+  assert.equal(admin.machines.length, 1);
+  assert.equal(admin.machines[0]!.phase, "offline");
 });

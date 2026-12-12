@@ -83,6 +83,11 @@ test("a retired theme has the same replacement on the wall and in the picker", a
   assert.equal((await owner<{ displays: { theme: string }[] }>("manage")).data.displays[0]!.theme, "terminal");
 });
 
+test("the default theme is split-pane", async () => {
+  assert.equal(await resolveTheme(), "split-pane");
+  assert.equal(await resolveTheme(""), "split-pane");
+});
+
 test("a custom theme can reuse a retired name", async () => {
   assert.equal(await resolveTheme("studio"), "default");
   assert.equal(await resolveTheme("graphite"), "default");

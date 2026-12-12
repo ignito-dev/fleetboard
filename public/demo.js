@@ -193,8 +193,8 @@ function baseMachines(now) {
         disks: [{ name: "System", freeGb: 402, totalGb: 994, usedPercent: 60 }],
       },
       [thread(now, "docs-search", "Docs search: synonyms and typo tolerance", "working", 64, { project: "docs" })],
-      history(now, 51, { cpu: 21, memory: 71, working: 1, offlineForMinutes: 38 }),
-      { error: "could not reach the machine (ETIMEDOUT)", lastSeenAt: now - 38 * MINUTE },
+      history(now, 51, { cpu: 21, memory: 71, working: 1, offlineForMinutes: 3 }),
+      { error: "could not reach the machine (ETIMEDOUT)", lastSeenAt: now - 3 * MINUTE, offlineSince: now - 3 * MINUTE },
     ),
   ];
 }

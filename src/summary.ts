@@ -19,6 +19,8 @@ const GB = 1e9;
 // Enough to fill a single-machine wall without sending an entire project's history.
 const MAX_COMPLETIONS = 16;
 const MAX_NUMBERED_AGENTS = 256;
+// An offline machine stays on the wall briefly so a drop is noticeable, then disappears.
+export const OFFLINE_HIDE_MS = 5 * 60_000;
 const WORKING: ReadonlySet<ThreadStatus> = new Set(["preparing", "working", "waiting"]);
 
 export interface ThreadSummary {
@@ -70,6 +72,7 @@ export interface MachineSummary {
   readonly error: string | null;
   readonly serverVersion: string | null;
   readonly lastSeenAt: number | null;
+  readonly offlineSince: number | null;
   readonly load: LoadSummary | null;
   readonly counts: { readonly attention: number; readonly working: number; readonly unread: number };
   readonly threads: ReadonlyArray<ThreadSummary>;
@@ -236,6 +239,16 @@ export function summarizeMachine(machine: MachineState, now: number): MachineSum
   return summarizeFleet([machine], now)[0]!;
 }
 
+/** Hide a machine from the wall once it has been offline for five minutes. */
+export function isVisibleOnWall(
+  machine: Pick<MachineSummary, "phase" | "lastSeenAt" | "offlineSince">,
+  now: number,
+): boolean {
+  if (machine.phase !== "offline") return true;
+  const since = machine.offlineSince ?? machine.lastSeenAt;
+  return since === null || now - since < OFFLINE_HIDE_MS;
+}
+
 function machineSummary(
   machine: MachineState,
   now: number,
@@ -311,6 +324,7 @@ function machineSummary(
     error: machine.error,
     serverVersion: machine.serverVersion,
     lastSeenAt: machine.lastSeenAt,
+    offlineSince: machine.offlineSince,
     load: machine.host ? summarizeLoad(machine.host) : null,
     counts: {
       attention: threads.filter((thread) => thread.attention).length,

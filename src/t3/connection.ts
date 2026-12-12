@@ -43,6 +43,7 @@ export interface MachineState {
   phase: ConnectionPhase;
   error: string | null;
   lastSeenAt: number | null;
+  offlineSince: number | null;
   host: HostResources | null;
   readonly threads: Map<string, ThreadShell>;
   readonly projects: Map<string, ProjectShell>;
@@ -95,6 +96,7 @@ export class MachineConnection {
       phase: "connecting",
       error: null,
       lastSeenAt: null,
+      offlineSince: null,
       host: null,
       threads: new Map(),
       projects: new Map(),
@@ -122,8 +124,10 @@ export class MachineConnection {
       if (this.#stop.signal.aborted) return;
 
       // Rows from before the drop stay readable; the phase says they are no longer live.
-      this.state.phase = end.blocked ?? "offline";
+      const phase = end.blocked ?? "offline";
+      this.state.phase = phase;
       this.state.error = end.error ?? null;
+      this.state.offlineSince = phase === "offline" ? (this.state.offlineSince ?? Date.now()) : null;
       this.#onChange();
 
       if (end.reachedOnline) retryMs = RETRY_MIN_MS;
@@ -244,6 +248,7 @@ export class MachineConnection {
                 reachedOnline = true;
                 this.state.phase = "online";
                 this.state.error = null;
+                this.state.offlineSince = null;
               }
               applyShellItem(this.state, item);
             }

@@ -14,7 +14,7 @@ import {
 } from "./history.ts";
 import { loadMachines, reason, updateMachine } from "./machines.ts";
 import { listThemes, resolveTheme, staticFile } from "./static.ts";
-import { summarizeFleet } from "./summary.ts";
+import { isVisibleOnWall, summarizeFleet } from "./summary.ts";
 import { MachineConnection, type MachineConfig } from "./t3/connection.ts";
 
 export interface Hub {
@@ -217,14 +217,17 @@ export async function startHub(options: Options): Promise<Hub> {
           screen.lastSeen = now;
           savePrivate(storePath, store);
         }
+        const all = summaries(now).map((machine, i) => ({
+          ...machine,
+          history: fleet[i]!.history.series,
+        }));
+        const machines = all.filter((machine) => isVisibleOnWall(machine, now));
         return json({
           generatedAt: now,
           historyMinutes,
+          configuredMachines: all.length,
           display: screen ? { theme: await resolveTheme(screen.theme), primary: screen.primary ?? "" } : null,
-          machines: summaries(now).map((machine, i) => ({
-            ...machine,
-            history: fleet[i]!.history.series,
-          })),
+          machines,
         });
       }
       const file = await staticFile(path, options.builtInOnly);

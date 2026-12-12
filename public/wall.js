@@ -438,6 +438,7 @@ function card(machine, now, place, completed) {
 function summary(state, hubDownSince) {
   const now = state ? state.generatedAt : Date.now();
   const machines = state ? state.machines : [];
+  const configured = state && typeof state.configuredMachines === "number" ? state.configuredMachines : machines.length;
   const online = machines.filter((machine) => machine.phase === "online");
   const attention = online.reduce((sum, machine) => sum + machine.counts.attention, 0);
   const working = online.reduce((sum, machine) => sum + machine.counts.working, 0);
@@ -452,13 +453,15 @@ function summary(state, hubDownSince) {
   if (attention > 0) {
     hero = stat("hero", attention, plural(attention, "thread needs attention", "threads need attention"));
     hero.dataset.tone = failed ? "error" : "warning";
+  } else if (machines.length > 0) {
+    hero = el("span", "hero", "All clear");
   } else {
-    hero = el("span", "hero", machines.length > 0 ? "All clear" : "No machines yet");
+    hero = el("span", "hero", configured > 0 ? "All machines offline" : "No machines yet");
   }
   const parts = [
     hero,
     stat("fact", working, "working"),
-    stat("fact", `${online.length} of ${machines.length}`, "machines online"),
+    stat("fact", `${online.length} of ${machines.length || configured}`, "machines online"),
   ];
 
   const longest = Math.max(0, ...machines.map((machine) => {
@@ -502,14 +505,24 @@ function render(state, hubDownSince, now = performance.now()) {
     : -1;
   const plan = planLayout(count, primary);
   root.style.gridTemplateColumns = plan.columns;
+  const configured = typeof state.configuredMachines === "number" ? state.configuredMachines : count;
+  const emptyKind = count ? "" : configured > 0 ? "offline" : "none";
   const emptyMessage = root.querySelector(".empty");
-  if (count && emptyMessage) emptyMessage.remove();
-  if (!count && !emptyMessage) {
+  if (emptyMessage && emptyMessage.dataset.kind !== emptyKind) emptyMessage.remove();
+  if (!count && !root.querySelector(".empty")) {
     const empty = el("div", "empty");
-    empty.append(
-      el("p", "", "Open " + location.host + "/manage on your phone to add a machine."),
-      el("p", "", "To see the display with made-up machines, add ?demo to this page's address."),
-    );
+    empty.dataset.kind = emptyKind;
+    if (emptyKind === "offline") {
+      empty.append(
+        el("p", "", "All configured machines are offline."),
+        el("p", "", "They will reappear automatically when they come back online."),
+      );
+    } else {
+      empty.append(
+        el("p", "", "Open " + location.host + "/manage on your phone to add a machine."),
+        el("p", "", "To see the display with made-up machines, add ?demo to this page's address."),
+      );
+    }
     root.append(empty);
   }
 
@@ -662,6 +675,7 @@ function pairTV(message) {
   check();
 }
 
+const DEFAULT_THEME = "split-pane";
 let started = false;
 let activeTheme;
 const localTheme = setting("theme");
@@ -678,7 +692,7 @@ async function tick() {
     if (!hubDownSince) hubDownSince = Date.now();
   }
   const savedTheme = latest && latest.display && latest.display.theme;
-  const theme = query.has("theme") || savedTheme == null ? localTheme : savedTheme;
+  const theme = (query.has("theme") || savedTheme == null ? localTheme : savedTheme) || DEFAULT_THEME;
   if (started && activeTheme !== theme) return location.reload();
   if (latest && !started) {
     started = true;

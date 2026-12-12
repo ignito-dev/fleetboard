@@ -17,7 +17,7 @@ Keep the terminal open. Follow **Preview** to try the wall with demo data, or
 The hub serves HTTP on port `8787`. Use a trusted network or an HTTPS reverse proxy.
 For access from this computer only, run `npx fleetboard --local`.
 
-![Four demo machines on the Fleetboard wall, with two requests for attention, one failure and one offline laptop](docs/screenshots/wall.png)
+![Four demo machines on the Fleetboard wall in the split-pane theme, with two requests for attention, one failure and one idle laptop](docs/screenshots/wall.png)
 
 ## 2. Add your machines
 
