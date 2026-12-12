@@ -23,9 +23,19 @@
         <div id="machines"></div>
       </section>
       <section>
-        <div class="heading"><h2>Displays</h2><a href="/link.html">Link TV</a></div>
+        <div class="heading"><h2>Displays</h2><a href="/link">Link TV</a></div>
         <div id="displays"></div>
       </section>
+      <form id="history" hidden>
+        <h2><label for="history-minutes">Graph history</label></h2>
+        <p id="history-help">Keep CPU, memory and worker trends on the hub, even when all displays are closed.</p>
+        <div class="history-controls">
+          <select id="history-minutes" aria-describedby="history-help history-change"></select>
+          <button type="submit" disabled>Save</button>
+        </div>
+        <p id="history-change" aria-live="polite"></p>
+        <p id="history-warning" hidden>History is in memory only. Check that the hub can write to its data folder.</p>
+      </form>
     </div>
     <form id="machine" hidden>
       <h1>Add machine</h1>
@@ -38,7 +48,11 @@
       <details open>
         <summary>Where do I get a token?</summary>
         <p>Run this on the T3 Code machine, then paste the result here. You can revoke it under Sharing &amp; access in T3 Code settings.</p>
-        <code>t3 auth session issue --scope orchestration:read --ttl 365d --label fleetboard --token-only</code>
+        <div class="heading">
+          <strong>Generate token</strong>
+          <button type="button" id="copy-command" aria-live="polite">Copy command</button>
+        </div>
+        <code id="token-command">t3 auth session issue --scope orchestration:read --ttl 365d --label fleetboard --token-only</code>
       </details>
       <footer><button type="button" class="cancel">Cancel</button><button type="submit">Add machine</button></footer>
       <button type="button" class="danger">Remove machine</button>

@@ -18,6 +18,7 @@ export interface Store {
   password: string | null;
   sessions: { hash: string; expires: number }[];
   displays: Display[];
+  historyMinutes?: number;
 }
 
 // Read fresh so a password reset from the CLI takes effect on the next request.
@@ -30,9 +31,9 @@ export function readStore(path = HUB_PATH): Store {
   }
 }
 
-export function savePrivate(path: string, data: unknown) {
+export function savePrivate(path: string, data: unknown, indent = 2) {
   mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
   const temp = path + "." + randomUUID();
-  writeFileSync(temp, JSON.stringify(data, null, 2) + "\n", { mode: 0o600, flag: "wx" });
+  writeFileSync(temp, JSON.stringify(data, null, indent) + "\n", { mode: 0o600, flag: "wx" });
   renameSync(temp, path);
 }

@@ -10,8 +10,6 @@ import {
   isSnoozed,
   latestRunCompletedAt,
   needsAttention,
-  pendingRequestOf,
-  type ChildRequest,
   type ThreadStatus,
 } from "./t3/status.ts";
 import type { HostResources, ThreadShell } from "./t3/wire.ts";
@@ -20,6 +18,7 @@ import type { HostResources, ThreadShell } from "./t3/wire.ts";
 const GB = 1e9;
 // Enough to fill a single-machine wall without sending an entire project's history.
 const MAX_COMPLETIONS = 16;
+const MAX_NUMBERED_AGENTS = 256;
 const WORKING: ReadonlySet<ThreadStatus> = new Set(["preparing", "working", "waiting"]);
 
 export interface ThreadSummary {
@@ -34,6 +33,17 @@ export interface ThreadSummary {
   readonly branch: string | null;
   /** When the current state began: the request, the run start, or the completion. */
   readonly since: string | null;
+  readonly parentId?: string;
+  readonly delegatedBy?: {
+    group: number;
+    machine: string | null;
+    title: string;
+    provider: string;
+    localSubagents: number;
+    subagents: number;
+  };
+  readonly localSubagents?: number;
+  readonly groupSize?: number;
   readonly subagents: number;
   readonly error: string | null;
 }
@@ -63,7 +73,7 @@ export interface MachineSummary {
   readonly load: LoadSummary | null;
   readonly counts: { readonly attention: number; readonly working: number; readonly unread: number };
   readonly threads: ReadonlyArray<ThreadSummary>;
-  readonly completed: ReadonlyArray<{ title: string; project: string | null; since: string }>;
+  readonly completed: ReadonlyArray<{ title: string; project: string | null; provider: string; since: string }>;
 }
 
 const round1 = (value: number) => Math.round(value * 10) / 10;
@@ -86,17 +96,24 @@ function summarizeLoad(host: HostResources): LoadSummary {
   };
 }
 
-/** A subagent waiting on the user shows on the listed thread it belongs to. */
-function childRequests(threads: Iterable<ThreadShell>): Map<string, ChildRequest> {
-  const byRoot = new Map<string, ChildRequest>();
-  for (const thread of threads) {
-    if (thread.lineage.relationshipToParent !== "subagent" || thread.deletedAt !== null) continue;
-    const request = pendingRequestOf(thread);
-    if (request === null) continue;
-    const root = thread.lineage.rootThreadId;
-    if (byRoot.get(root) !== "approval") byRoot.set(root, request);
+// Older servers only send pending tasks. Follow T3's count by task and child thread,
+// since a provider can report the same agent more than once.
+function reportedSubagents(thread: ThreadShell): number {
+  if (thread.runningSubagentCount !== undefined) return thread.runningSubagentCount;
+  if (!thread.pendingBackgroundTasks?.length) return 0;
+  const tasks = new Map<string | number, string | null>();
+  for (const [index, task] of thread.pendingBackgroundTasks.entries()) {
+    if (task.kind !== "subagent") continue;
+    const key = task.taskId ?? index;
+    tasks.set(key, tasks.get(key) ?? task.childThreadId ?? null);
   }
-  return byRoot;
+  const children = new Set<string>();
+  let anonymous = 0;
+  for (const id of tasks.values()) {
+    if (id === null) anonymous++;
+    else children.add(id);
+  }
+  return children.size + anonymous;
 }
 
 function since(thread: ThreadShell, status: ThreadStatus): string | null {
@@ -114,16 +131,127 @@ function shortError(error: string | null | undefined): string | null {
   return firstLine.length > 140 ? `${firstLine.slice(0, 139)}…` : firstLine;
 }
 
-const rank = (thread: ThreadSummary) => (thread.attention ? 0 : WORKING.has(thread.status) ? 1 : 2);
+type Family = { count: number; byHost: Map<MachineState, number> };
+const activeChild = (status: ThreadStatus) => status !== "ready" && status !== "failed" && status !== "limited";
+const familyKey = (environment: string, parent: string) => JSON.stringify([environment, parent]);
+
+function localParent(thread: ThreadShell, machine: MachineState): string | null {
+  if (thread.lineage.relationshipToParent === "subagent") {
+    return thread.lineage.parentThreadId ?? thread.lineage.rootThreadId;
+  }
+  const from = thread.delegatedFrom;
+  return from && from.environmentId === machine.environmentId ? from.threadId : null;
+}
+
+// Show each request once, then group active work with its parent even if the
+// child started first. A parent can be absent from a partial shell snapshot.
+function agentRows(rows: ThreadSummary[], machine: MachineState, families: ReadonlyMap<string, Family>): ThreadSummary[] {
+  rows.sort((a, b) => Date.parse(a.since ?? "") - Date.parse(b.since ?? ""));
+  const children = new Map<string, ThreadSummary[]>();
+  for (const row of rows) {
+    if (!row.parentId) continue;
+    const siblings = children.get(row.parentId) ?? [];
+    siblings.push(row);
+    children.set(row.parentId, siblings);
+  }
+
+  const remaining = new Map(rows.map(row => [row.id, row]));
+  const result: ThreadSummary[] = [];
+  function append(row: ThreadSummary) {
+    const direct = children.get(row.id) ?? [];
+    // The badge covers the whole family. Only local children belong on this card.
+    const family = machine.environmentId && families.get(familyKey(machine.environmentId, row.id));
+    const remote = family ? family.count - (family.byHost.get(machine) ?? 0) : 0;
+    const accounted = direct.filter(child => activeChild(child.status)).length + remote;
+    const subagents = Math.max(row.subagents, accounted);
+    result.push(subagents ? { ...row, subagents, localSubagents: subagents - remote } : row);
+    for (const child of direct) {
+      if (!child.attention && remaining.delete(child.id)) append(child);
+    }
+
+    // A provider can report a count without titles or timestamps. Descriptions
+    // can contain raw prompts. Bound expansion of an untrusted numeric field.
+    const missing = subagents - accounted;
+    const grouped = missing > MAX_NUMBERED_AGENTS;
+    const placeholders = grouped ? 1 : missing;
+    for (let i = 1; i <= placeholders; i++) {
+      const n = accounted + i;
+      result.push({
+        id: `subagent:${row.id}:${n}`,
+        parentId: row.id,
+        title: grouped ? `${missing} subagents` : `Subagent ${n}`,
+        ...(grouped && { groupSize: missing }),
+        project: row.project,
+        status: "working",
+        attention: false,
+        unread: false,
+        provider: "",
+        model: null,
+        branch: null,
+        since: null,
+        subagents: 0,
+        error: null,
+      });
+    }
+  }
+  for (const row of rows) {
+    if (row.parentId && !row.attention && remaining.has(row.parentId)) continue;
+    if (remaining.delete(row.id)) append(row);
+  }
+  // Even inconsistent lineage (a cycle) must not silently drop a running agent.
+  for (const row of remaining.values()) {
+    remaining.delete(row.id);
+    append(row);
+  }
+  // Stable sort keeps families together within each priority.
+  const rank = (row: ThreadSummary) => row.attention ? 0 : row.unread ? 2 : 1;
+  return result.sort((a, b) => rank(a) - rank(b));
+}
+
+// Count direct children across all hosts before rendering any card or page.
+// A child can also be a parent, with a separate set of workers of its own.
+export function summarizeFleet(machines: readonly MachineState[], now: number): MachineSummary[] {
+  const sources = new Map<string, MachineState>();
+  const families = new Map<string, Family>();
+  for (const host of machines) {
+    if (host.environmentId) sources.set(host.environmentId, host);
+    for (const thread of host.threads.values()) {
+      if (!isListed(thread)) continue;
+      const local = localParent(thread, host);
+      const environment = local ? host.environmentId : thread.delegatedFrom?.environmentId;
+      const parent = local ?? thread.delegatedFrom?.threadId;
+      if (!environment || !parent) continue;
+      if (!activeChild(deriveStatus(thread))) continue;
+      const key = familyKey(environment, parent);
+      const family = families.get(key) ?? { count: 0, byHost: new Map<MachineState, number>() };
+      family.count++;
+      family.byHost.set(host, (family.byHost.get(host) ?? 0) + 1);
+      families.set(key, family);
+    }
+  }
+  return machines.map(machine => machineSummary(machine, now, sources, families));
+}
 
 export function summarizeMachine(machine: MachineState, now: number): MachineSummary {
-  const requests = childRequests(machine.threads.values());
-  const threads: ThreadSummary[] = [];
+  return summarizeFleet([machine], now)[0]!;
+}
+
+function machineSummary(
+  machine: MachineState,
+  now: number,
+  sources: ReadonlyMap<string, MachineState>,
+  families: ReadonlyMap<string, Family>,
+): MachineSummary {
+  const rows: ThreadSummary[] = [];
+  const groups = new Map<string, number>();
   const completed: { thread: ThreadShell; since: string; time: number }[] = [];
 
   for (const thread of machine.threads.values()) {
     if (!isListed(thread)) continue;
-    const status = deriveStatus(thread, requests.get(thread.id) ?? null);
+    const status = deriveStatus(thread);
+    const from = thread.delegatedFrom;
+    const parentId = localParent(thread, machine);
+    if ((parentId || from) && status === "ready") continue;
     // T3 Code files a settled or snoozed thread away, so its old failure or unread result is
     // not a standing call for attention. A request for the user still shows.
     const snoozed = isSnoozed(thread, now);
@@ -139,8 +267,28 @@ export function summarizeMachine(machine: MachineState, now: number): MachineSum
       continue;
     }
 
-    threads.push({
+    let delegatedBy: ThreadSummary["delegatedBy"];
+    if (from && !parentId) {
+      // Titles can collide. Send a card-local group number instead of the environment ID.
+      const key = familyKey(from.environmentId, from.threadId);
+      const family = families.get(key);
+      const group = groups.get(key) ?? groups.size + 1;
+      groups.set(key, group);
+      const source = sources.get(from.environmentId);
+      const parent = source?.threads.get(from.threadId);
+      delegatedBy = {
+        group,
+        machine: source?.label ?? null,
+        title: parent?.title ?? from.title,
+        provider: parent?.providerInstanceId ?? "",
+        localSubagents: family?.byHost.get(machine) ?? 0,
+        subagents: Math.max(family?.count ?? 0, parent ? reportedSubagents(parent) : 0),
+      };
+    }
+    rows.push({
       id: thread.id,
+      ...(parentId && { parentId }),
+      ...(delegatedBy && { delegatedBy }),
       title: thread.title,
       project: machine.projects.get(thread.projectId)?.title ?? null,
       status,
@@ -150,16 +298,12 @@ export function summarizeMachine(machine: MachineState, now: number): MachineSum
       model: thread.modelSelection?.model ?? null,
       branch: thread.branch,
       since: since(thread, status),
-      subagents: thread.runningSubagentCount ?? 0,
+      subagents: reportedSubagents(thread),
       error: status === "failed" || status === "limited" ? shortError(thread.lastError) : null,
     });
   }
 
-  // Longest-waiting first within each group, so the oldest unanswered request leads.
-  threads.sort(
-    (a, b) => rank(a) - rank(b) || Date.parse(a.since ?? "") - Date.parse(b.since ?? ""),
-  );
-
+  const threads = agentRows(rows, machine, families);
   return {
     id: machine.id,
     name: machine.label,
@@ -170,13 +314,14 @@ export function summarizeMachine(machine: MachineState, now: number): MachineSum
     load: machine.host ? summarizeLoad(machine.host) : null,
     counts: {
       attention: threads.filter((thread) => thread.attention).length,
-      working: threads.filter((thread) => WORKING.has(thread.status)).length,
+      working: threads.reduce((sum, row) => sum + (WORKING.has(row.status) ? row.groupSize ?? 1 : 0), 0),
       unread: threads.filter((thread) => thread.unread).length,
     },
     threads,
     completed: completed.sort((a, b) => b.time - a.time).slice(0, MAX_COMPLETIONS).map(({ thread, since }) => ({
       title: thread.title,
       project: machine.projects.get(thread.projectId)?.title ?? null,
+      provider: thread.providerInstanceId,
       since,
     })),
   };

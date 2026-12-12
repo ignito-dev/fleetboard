@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { readFileSync, statSync } from "node:fs";
+import { SAMPLE_INTERVAL_MS } from "../src/history.ts";
 import { fixture } from "./helpers.ts";
 import { machineServer } from "./machine-server.ts";
 import { loadMachines } from "../src/machines.ts";
@@ -17,7 +19,7 @@ test("owner alone can manage, settings are per display and revocation is immedia
   }
   for (const user of [a, client()]) {
     assert.equal((await user("manage")).status, 401);
-    for (const route of ["machines/add", "machines/edit", "machines/remove", "displays/edit", "displays/unlink"]) {
+    for (const route of ["history", "machines/add", "machines/edit", "machines/remove", "displays/edit", "displays/unlink"]) {
       assert.equal((await user("manage/" + route, {})).status, 401);
     }
   }
@@ -61,4 +63,50 @@ test("machine credentials are checked before adding or replacing and kept privat
   const empty = (await wall<State>("state")).data;
   assert.deepEqual(empty.machines, []);
   assert.equal(empty.display.primary, "");
+});
+
+test("old links redirect to clean URLs and Manage still requires owner sign-in", async t => {
+  const { root } = await fixture(t);
+  for (const [from, to] of [
+    ["/link.html?manage", "/link?manage"], ["/manage.html", "/manage"], ["/index.html?tv", "/?tv"],
+    ["/manage", "/link?manage"],
+  ]) {
+    const res = await fetch(root + from, { redirect: "manual" });
+    assert.equal(res.headers.get("location"), to);
+  }
+  assert.equal((await fetch(root + "/link")).status, 200);
+  assert.equal((await fetch(root + "/history.json")).status, 404);
+});
+
+test("the hub samples without a display, restores on restart and trims saved readings immediately", async t => {
+  t.mock.timers.enable({ apis: ["Date", "setInterval"], now: Date.now() });
+  const { owner, install, restart, storePath, machinePath } = await fixture(t);
+  const server = await machineServer();
+  t.after(server.close);
+  await install();
+  const settings = async () => (await owner<{ historyMinutes: number }>("manage")).data;
+  assert.equal((await settings()).historyMinutes, 60);
+  for (const minutes of [0, -1, "60", 1500, null]) {
+    assert.equal((await owner("manage/history", { minutes })).status, 400);
+  }
+  assert.equal((await owner("manage/machines/add", { url: server.url, token: server.token })).status, 200);
+  const { id } = loadMachines(machinePath)[0]!;
+  const trend = async () => (await owner<{ machines: { history: { t: number[] } }[] }>("state")).data.machines[0]!.history;
+  for (let i = 0; i < 245; i++) t.mock.timers.tick(SAMPLE_INTERVAL_MS);
+  const full = await trend();
+  assert.equal(full.t.length, 240);
+  const file = storePath + ".history.json";
+  assert.equal(statSync(file).mode & 0o777, 0o600);
+  const raw = readFileSync(file, "utf8");
+  assert.ok(!raw.includes(server.url) && !raw.includes(server.token));
+  await restart();
+  assert.deepEqual(await trend(), full);
+  assert.equal((await owner("manage/history", { minutes: 15 })).status, 200);
+  assert.deepEqual((await trend()).t, full.t.slice(-60));
+  await restart();
+  assert.equal((await settings()).historyMinutes, 15);
+  await owner("manage/history", { minutes: 120 });
+  assert.deepEqual((await trend()).t, full.t.slice(-60));
+  await owner("manage/machines/remove", { id });
+  assert.deepEqual(JSON.parse(readFileSync(file, "utf8")), {});
 });

@@ -22,6 +22,8 @@ export interface PendingRuntimeRequest {
 }
 
 export interface PendingBackgroundTask {
+  readonly taskId?: string;
+  readonly childThreadId?: string | null;
   readonly kind: string;
   readonly awaited?: true;
 }
@@ -31,6 +33,11 @@ export interface ThreadShell {
   readonly projectId: string;
   readonly title: string;
   readonly providerInstanceId: string;
+  readonly delegatedFrom?: {
+    readonly environmentId: string;
+    readonly threadId: string;
+    readonly title: string;
+  } | null;
   readonly modelSelection?: { readonly model?: string };
   readonly branch: string | null;
   readonly lineage: {
@@ -108,6 +115,7 @@ export interface HostResources {
 }
 
 export interface EnvironmentDescriptor {
+  readonly environmentId?: string;
   readonly label: string;
   readonly serverVersion: string;
   readonly orchestrationProtocolVersion?: number;

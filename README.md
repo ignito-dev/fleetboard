@@ -39,13 +39,16 @@ Use **Open wall** on the hub or the address marked **from other devices** on ano
 
 - **Phone, tablet or computer** — When prompted, name the display, enter the owner
   password and select **Link and open wall**. On mobile, tap the banner to add it to your home screen.
-- **TV** — Use the [Android, Fire TV or Samsung app](apps/README.md) with a discovery-enabled
-  hub, or append `/?tv` to the hub address in a browser. Scan the QR code with your phone,
-  check the code, name the display and tap **Link TV**.
+- **TV** — [Build the Android TV, Fire TV or Samsung Tizen app](https://github.com/ignito-dev/fleetboard/blob/main/apps/README.md)
+  or open `/?tv` on the hub in a TV browser. Scan the QR code with your phone and tap **Link TV**.
+  The guide includes a prompt to build an app for another TV model.
 
-## 4. Pick a theme
+## 4. Customize the wall
 
-Open `/manage.html`, select a linked display, choose its theme and main machine,
+Open `/manage`, select a linked display, choose its theme and main machine,
 then **Save changes**. To build your own theme, follow the [theme guide](themes/README.md).
+
+In **Manage → Graph history**, choose how long the hub keeps CPU, memory and worker
+trends for every display. The default is one hour. Readings survive hub restarts.
 
 ![Three demo machines in the retro-dialup theme, with the Dev server above two smaller windows](docs/screenshots/retro-dialup.png)

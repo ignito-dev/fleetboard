@@ -4,7 +4,7 @@
 
 import { api, timeoutSignal } from "/api.js";
 import { offerInstall } from "/install.js";
-import { planLayout, threadPage } from "/layout.js";
+import { planLayout, remoteThreadPage, threadPage } from "/layout.js";
 
 // Chromium 69 on Tizen 5.5 predates replaceChildren, including in custom themes.
 if (!Element.prototype.replaceChildren) {
@@ -102,8 +102,8 @@ function sparkline(history, key, options = {}) {
   const range = times[times.length - 1] - start || 1;
   const top = options.max != null ? options.max : Math.max(4, ...values.map((value) => value || 0)) + 1;
   const x = (index) => +(((times[index] - start) / range) * 100).toFixed(2);
-  // Two units of headroom top and bottom keep the stroke inside the box.
-  const y = (value) => +(2 + (1 - Math.min(value, top) / top) * 96).toFixed(2);
+  // Keep even a diamond-shaped end marker inside the shortest plots at both extremes.
+  const y = (value) => +(16 + (1 - Math.min(value, top) / top) * 68).toFixed(2);
 
   let line = "";
   let area = "";
@@ -230,11 +230,65 @@ function tiles(machine) {
 
 // ---- Threads ----
 
-function threadRow(thread, now, completed = false) {
-  const state = completed ? { label: "Done", tone: "muted" } : (STATES[thread.status] || STATES.working);
+// Use the thread's own provider. A model can be served by several different agents.
+const PROVIDERS = new Map([
+  ["codex", "Codex"], ["claudeAgent", "Claude"], ["antigravity", "Antigravity"],
+  ["cursor", "Cursor"], ["grok", "Grok"], ["kiro", "Kiro"], ["opencode", "OpenCode"],
+  ["pi", "Pi"], ["muse", "Muse"], ["fx", "fx"], ["acpRegistry", "ACP"], ["openrouter", "OpenRouter"],
+]);
+
+function providerIcon(provider) {
+  const name = PROVIDERS.get(provider) || "Unknown provider";
+  const logo = el("span", "provider");
+  logo.title = name;
+  logo.setAttribute("role", "img");
+  logo.setAttribute("aria-label", name);
+  if (provider === "antigravity") {
+    const image = el("img");
+    image.alt = "";
+    image.src = "/vendor/antigravity.png";
+    logo.append(image);
+  } else {
+    const id = PROVIDERS.has(provider) ? provider : "unknown";
+    const svg = svgEl("svg", { "aria-hidden": "true" });
+    svg.append(svgEl("use", { href: "/vendor/providers.svg#" + id }));
+    logo.append(svg);
+  }
+  return logo;
+}
+
+function threadTitle(thread) {
+  const title = el("div", "title");
+  if (thread.parentId || thread.delegatedBy) {
+    const arrow = svgEl("svg", { viewBox: "0 0 20 20", "aria-label": "Subagent", role: "img" });
+    arrow.append(svgEl("path", { d: "M3 3v9h13m-5-5 5 5-5 5" }));
+    title.append(arrow);
+  }
+  title.append(providerIcon(thread.provider));
+  if (thread.subagents) {
+    const badge = el("span", "subagents");
+    const local = thread.localSubagents == null ? thread.subagents : thread.localSubagents;
+    badge.title = local + " of " + thread.subagents + " " +
+      plural(thread.subagents, "subagent", "subagents") + " on this machine";
+    badge.setAttribute("aria-label", badge.title);
+    const bot = svgEl("svg", { viewBox: "0 0 20 20", "aria-hidden": "true" });
+    bot.append(svgEl("rect", { x: 3, y: 6, width: 14, height: 11, rx: 2 }),
+      svgEl("path", { d: "M10 6V2H7M1 10v3m18-3v3M7 10v3m6-3v3" }));
+    badge.append(bot, local + "/" + thread.subagents);
+    title.append(badge);
+  }
+  title.append(thread.title);
+  return title;
+}
+
+function threadRow(thread, now, completed = false, parent, inlineOrigin = false) {
+  const heading = thread.heading;
+  const state = heading ? { label: "Parent", tone: "muted" }
+    : completed ? { label: "Done", tone: "muted" } : (STATES[thread.status] || STATES.working);
   const row = el("li", "thread");
   row.dataset.tone = state.tone;
   if (completed) row.dataset.completed = "";
+  if (heading) row.dataset.parent = "";
 
   const label = el("div", "state");
   const dot = el("span", "dot");
@@ -242,26 +296,44 @@ function threadRow(thread, now, completed = false) {
   label.append(dot, el("span", "", state.label));
 
   // On one line there is room for the error or the context, not both; the error matters more.
-  const meta = thread.error || [thread.project, thread.model, thread.branch].filter(Boolean).join(" · ");
+  const origin = heading || (inlineOrigin && thread.delegatedBy);
+  const context = origin
+    ? [origin.machine ? "From " + origin.machine : "Remote", !heading && origin.title]
+    : [parent ? parent.title : thread.project, thread.model, thread.branch];
+  const meta = thread.error || context.filter(Boolean).join(" · ");
   row.append(
     label,
-    el("div", "title", thread.title),
+    threadTitle(heading || thread),
     el("div", "meta", meta),
     el("div", "age", span(now - Date.parse(thread.since || ""))),
   );
   return row;
 }
 
+function threadRows(machine, visible, now, inlineOrigin = false) {
+  const byId = new Map(machine.threads.map(thread => [thread.id, thread]));
+  return visible.map(thread => threadRow(thread, now, false, byId.get(thread.parentId), inlineOrigin));
+}
+
 /** Measure whole rows in the current theme. A page label only uses leftover space. */
-function fitThreads(list, attention, previous, now) {
+function fitThreads(list, machine, previous, now, generatedAt) {
   if (stacked.matches || !list.clientHeight || list.scrollHeight <= list.clientHeight + 1) return null;
   const rows = [...list.children];
   const bottom = list.getBoundingClientRect().bottom - parseFloat(getComputedStyle(list).paddingBottom);
   const overflow = rows.findIndex(row => row.getBoundingClientRect().bottom > bottom + 0.5);
   if (overflow < 0) return null;
-  const { visible, pages, page, nextAt } = threadPage(rows, attention, Math.max(1, overflow), previous, now);
+  const capacity = Math.max(1, overflow);
+  let rotation;
+  if (list.querySelector("[data-parent]")) {
+    rotation = remoteThreadPage(machine.threads, capacity, previous, now);
+    list.replaceChildren(...threadRows(machine, rotation.visible, generatedAt, capacity === 1));
+  } else {
+    rotation = threadPage(rows, machine.counts.attention, capacity, previous, now);
+    list.replaceChildren(...rotation.visible);
+  }
+  const { pages, page, nextAt } = rotation;
   const marker = el("li", "more", `Page ${page + 1} of ${pages}`);
-  list.replaceChildren(...visible, marker);
+  list.append(marker);
   if (list.scrollHeight > list.clientHeight + 1) marker.remove();
   return { page, nextAt };
 }
@@ -345,7 +417,10 @@ function card(machine, now, place, completed) {
   head.append(chips);
 
   const list = el("ul", "threads");
-  for (const thread of machine.threads) list.append(threadRow(thread, now));
+  const visible = machine.threads.some(thread => thread.delegatedBy)
+    ? remoteThreadPage(machine.threads, Infinity, null, now).visible
+    : machine.threads;
+  list.append(...threadRows(machine, visible, now));
   let body = list;
   if (!live && machine.error && machine.threads.length === 0) {
     body = el("div", "note", machine.error);
@@ -392,7 +467,11 @@ function summary(state, hubDownSince) {
   }));
   parts.push(el("span", "spacer"));
   if (longest > 0) {
-    parts.push(el("span", "fact", longest >= 59 * 60000 ? "Trends: last hour" : `Trends: last ${span(longest)}`));
+    const windowMinutes = state.historyMinutes || 60;
+    const full = longest >= (windowMinutes - Math.max(0.5, windowMinutes / 240)) * 60000;
+    const duration = full ? windowMinutes : Math.max(1, Math.round(longest / 60000));
+    const label = duration === 60 ? "hour" : duration % 60 === 0 ? duration / 60 + "h" : span(duration * 60000);
+    parts.push(el("span", "fact", "Trends: last " + label));
   }
   if (demo) parts.push(el("span", "badge", "Demo data"));
   if (hubDownSince) {
@@ -428,7 +507,7 @@ function render(state, hubDownSince, now = performance.now()) {
   if (!count && !emptyMessage) {
     const empty = el("div", "empty");
     empty.append(
-      el("p", "", "Open " + location.host + "/manage.html on your phone to add a machine."),
+      el("p", "", "Open " + location.host + "/manage on your phone to add a machine."),
       el("p", "", "To see the display with made-up machines, add ?demo to this page's address."),
     );
     root.append(empty);
@@ -456,7 +535,7 @@ function render(state, hubDownSince, now = performance.now()) {
   // Fit the lists only once every card is in place: a card's height depends on the others.
   for (const [entry, machine, completed] of fresh) {
     const list = entry.node.querySelector(".threads");
-    entry.rotation = list ? fitThreads(list, machine.counts.attention, entry.rotation, now) : null;
+    entry.rotation = list ? fitThreads(list, machine, entry.rotation, now, state.generatedAt) : null;
     if (list && completed.length && !entry.rotation) {
       fillCompleted(list, completed, state.generatedAt);
     }
@@ -530,8 +609,8 @@ function pairTV(message) {
   document.body.classList.add("pair");
   const main = el("main");
   const info = el("div");
-  const address = el("a", "", location.host + "/link.html");
-  address.href = "/link.html";
+  const address = el("a", "", location.host + "/link");
+  address.href = "/link";
   const note = el("p", "", message);
   const qr = el("img");
   qr.alt = "Scan to link this screen";
@@ -542,29 +621,41 @@ function pairTV(message) {
     address, el("p"), text, note);
   main.append(info, qr);
   document.getElementById("machines").replaceWith(main);
-  let active = false;
+  let activeCode = "";
+  async function showQR(code) {
+    try {
+      const { default: qrcode } = await import("/vendor/qr.js");
+      if (activeCode !== code) return;
+      const matrix = qrcode(0, "M");
+      matrix.addData(address.href + "#" + code);
+      matrix.make();
+      qr.src = matrix.createDataURL(10);
+      qr.hidden = false;
+    } catch {
+      // The manual code still works if this TV cannot render the QR image.
+      qr.hidden = true;
+    }
+  }
+  qr.onerror = () => { qr.hidden = true; };
   async function check() {
     try {
-      if (active) {
+      if (activeCode) {
         const status = await api("link/status");
         if (status.linked || status.owner) return location.reload();
-        active = status.pending;
+        if (!status.pending) activeCode = "";
       }
-      if (!active) {
-        const { default: qrcode } = await import("/vendor/qr.js");
+      if (!activeCode) {
+        qr.hidden = true;
+        text.textContent = "";
         const { code, linked } = await api("link/start", {});
         if (linked) return location.reload();
-        const matrix = qrcode(0, "M");
-        matrix.addData(address.href + "#" + code);
-        matrix.make();
-        qr.src = matrix.createDataURL(10);
-        qr.hidden = false;
         text.textContent = code.slice(0, 4) + " " + code.slice(4);
-        active = true;
+        activeCode = code;
+        void showQR(code);
       }
       note.textContent = message || "Codes renew every 10 minutes.";
-    } catch {
-      note.textContent = "Waiting for the hub to reconnect…";
+    } catch (error) {
+      note.textContent = error.status ? error.message : "Waiting for the hub to reconnect…";
     }
     setTimeout(check, 1500);
   }

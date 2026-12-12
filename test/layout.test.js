@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { planLayout, threadPage } from "../public/layout.js";
+import { planLayout, remoteThreadPage, threadPage } from "../public/layout.js";
 
 test("a busy card keeps alerts in view and cycles on schedule across live updates", () => {
   const rows = ["approve", "input", "one", "two", "three"];
@@ -29,6 +29,45 @@ test("every agent gets a turn even with more alerts than slots", () => {
       }
       assert.deepEqual(seen, new Set(rows));
     }
+  }
+});
+
+test("remote parents are headings above their own workers, including on later pages", () => {
+  const a = { group: 1, title: "Same title" };
+  const b = { group: 2, title: "Same title" };
+  const threads = [
+    { id: "alert", attention: true },
+    { id: "one", delegatedBy: a },
+    { id: "two", delegatedBy: b },
+    { id: "nested", parentId: "one" },
+    { id: "three", delegatedBy: a },
+    { id: "four", delegatedBy: b },
+    { id: "local" },
+  ];
+  const full = remoteThreadPage(threads, Infinity, null, 0);
+  assert.deepEqual(full.visible.map(row => row.id ?? row.heading.group),
+    ["alert", 1, "one", "nested", "three", 2, "two", "four", "local"]);
+  for (let size = 1; size <= full.visible.length; size++) {
+    const seen = new Set();
+    let page = null;
+    for (let turn = 0; turn < threads.length; turn++) {
+      page = remoteThreadPage(threads, size, page, turn * 10000);
+      assert.ok(page.visible.length <= size);
+      if (size >= 3) assert.equal(page.visible[0].id, "alert");
+      let parent;
+      for (const [index, row] of page.visible.entries()) {
+        if (row.heading) {
+          parent = row.heading;
+          assert.ok(page.visible[index + 1]?.id);
+        } else {
+          seen.add(row.id);
+          if (size > 1 && row.delegatedBy) assert.equal(parent, row.delegatedBy);
+          if (size > 1 && row.parentId) assert.equal(parent, a);
+        }
+      }
+      if (turn + 1 === page.pages) break;
+    }
+    assert.deepEqual(seen, new Set(threads.map(row => row.id)));
   }
 });
 

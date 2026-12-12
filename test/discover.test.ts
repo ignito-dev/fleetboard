@@ -43,3 +43,16 @@ test("the TV locator returns only the address and port, with no access to the wa
   assert.equal(state.status, 401);
   assert.equal(state.headers.has("access-control-allow-origin"), false);
 });
+
+test("TV linking preserves same-origin requests and rejects an opaque origin", async t => {
+  const hub = await startHub({ host: "127.0.0.1", port: 0, machines: [], storePath: join(tmpdir(), randomUUID()) });
+  t.after(() => hub.close());
+  const root = "http://127.0.0.1:" + hub.port;
+  const wall = await fetch(root + "/?tv&samsung");
+  assert.equal(wall.headers.get("referrer-policy"), "same-origin");
+  const start = (origin: string) => fetch(root + "/api/link/start", {
+    method: "POST", headers: { origin, "content-type": "application/json" }, body: "{}",
+  });
+  assert.equal((await start("null")).status, 403);
+  assert.equal((await start(root)).status, 200);
+});

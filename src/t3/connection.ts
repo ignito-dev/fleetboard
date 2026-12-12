@@ -37,6 +37,7 @@ export type ConnectionPhase = "connecting" | "online" | "offline" | "unauthorize
 
 export interface MachineState {
   readonly id: string;
+  environmentId: string | null;
   label: string;
   serverVersion: string | null;
   phase: ConnectionPhase;
@@ -88,6 +89,7 @@ export class MachineConnection {
     this.#onChange = onChange;
     this.state = {
       id: config.id,
+      environmentId: null,
       label: config.name ?? config.url,
       serverVersion: null,
       phase: "connecting",
@@ -142,6 +144,7 @@ export class MachineConnection {
       return { reachedOnline: false, error: `descriptor answered ${descriptorResponse.status}` };
     }
     const descriptor = (await descriptorResponse.json()) as EnvironmentDescriptor;
+    this.state.environmentId = descriptor.environmentId ?? null;
     this.state.label = this.#config.name ?? descriptor.label;
     this.state.serverVersion = descriptor.serverVersion;
     const protocol = descriptor.orchestrationProtocolVersion;

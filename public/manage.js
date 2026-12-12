@@ -65,11 +65,24 @@ $("#copy-wall").onclick = async () => {
   notify("Wall URL copied");
 };
 
+async function copyBlock(element) {
+  const copied = await copyText(element.textContent, () => getSelection().selectAllChildren(element));
+  if (copied) getSelection().removeAllRanges();
+  return copied;
+}
+
+const copyCommand = $("#copy-command");
+let resetCommand;
+copyCommand.onclick = async () => {
+  const copied = await copyBlock($("#token-command"));
+  clearTimeout(resetCommand);
+  copyCommand.textContent = copied ? "Copied!" : "Copy manually";
+  resetCommand = setTimeout(() => copyCommand.textContent = "Copy command", 2500);
+};
+
 $("#guide-url").textContent = $("#theme-guide").href;
 $("#copy-prompt").onclick = async () => {
-  const prompt = $("#theme-prompt");
-  const copied = await copyText(prompt.textContent, () => getSelection().selectAllChildren(prompt));
-  if (copied) getSelection().removeAllRanges();
+  const copied = await copyBlock($("#theme-prompt"));
   notify(copied ? "Prompt copied" : "Copy the selected prompt manually");
 };
 
@@ -89,7 +102,46 @@ function row(name, detail, open) {
   return button;
 }
 
+const historyForm = $("#history");
+const period = $("#history-minutes");
+const savePeriod = historyForm.querySelector("button");
+
+function renderHistory(keepSelection = false) {
+  if (!period.options.length) {
+    for (const minutes of data.historyOptions) {
+      const label = minutes < 60 ? minutes + " minutes" : minutes === 60 ? "1 hour" : minutes / 60 + " hours";
+      period.add(new Option(label, minutes));
+    }
+    historyForm.hidden = false;
+  }
+  // An overview refresh must not overwrite a choice the owner is still editing.
+  if (!keepSelection) period.value = data.historyMinutes;
+  const minutes = Number(period.value);
+  savePeriod.disabled = period.disabled || minutes === data.historyMinutes;
+  $("#history-change").textContent = minutes < data.historyMinutes ? "Saving removes older readings immediately."
+    : minutes > data.historyMinutes ? "The extra history will fill in over time." : "";
+  $("#history-warning").hidden = !data.historyWriteFailed;
+}
+
+period.onchange = () => renderHistory(true);
+historyForm.onsubmit = async event => {
+  event.preventDefault();
+  period.disabled = savePeriod.disabled = true;
+  error.textContent = "";
+  try {
+    const result = await api("manage/history", { minutes: Number(period.value) });
+    Object.assign(data, result);
+    notify("Graph history saved");
+  } catch (err) {
+    report(err);
+  } finally {
+    period.disabled = false;
+    renderHistory();
+  }
+};
+
 function render() {
+  renderHistory(!savePeriod.disabled || period.disabled);
   const machines = data.machines.map(item => {
     const button = row(item.label, item.url, () => editMachine(item));
     const phase = { online: "Online", offline: "Offline", connecting: "Connecting",
@@ -113,7 +165,7 @@ function render() {
 }
 
 function report(err) {
-  if (err.status === 401) location.replace("/link.html?manage");
+  if (err.status === 401) location.replace("/link?manage");
   else error.textContent = err.status ? err.message : "Cannot reach the hub. Check your connection.";
 }
 
@@ -297,7 +349,7 @@ $("#add").onclick = () => editMachine();
 $("#logout").onclick = async () => {
   try {
     await api("logout", {});
-    location.replace("/link.html?manage");
+    location.replace("/link?manage");
   } catch (err) {
     report(err);
   }

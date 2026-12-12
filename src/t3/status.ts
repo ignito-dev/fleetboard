@@ -15,8 +15,6 @@ export type ThreadStatus =
   | "limited"
   | "ready";
 
-export type ChildRequest = "approval" | "user_input";
-
 /** The statuses T3 Code raises a notification for. */
 const ATTENTION: ReadonlySet<ThreadStatus> = new Set([
   "approval",
@@ -28,32 +26,30 @@ const ATTENTION: ReadonlySet<ThreadStatus> = new Set([
 
 export const needsAttention = (status: ThreadStatus): boolean => ATTENTION.has(status);
 
-/** Subagents, side chats and workflow steps live inside their parent and are not listed. */
+/** Side chats and workflow steps stay inside the parent. Active subagents get their own rows. */
 export const isListed = (thread: ThreadShell): boolean =>
-  thread.lineage.relationshipToParent !== "subagent" &&
   thread.lineage.sideChat !== true &&
   thread.lineage.workflowStep !== true &&
   thread.deletedAt === null &&
   thread.archivedAt === null;
 
-export function pendingRequestOf(thread: ThreadShell): ChildRequest | null {
-  const kind = thread.pendingRuntimeRequest?.kind;
-  if (kind === undefined || kind === "auth_refresh") return null;
-  return kind === "user_input" ? "user_input" : "approval";
-}
-
 // Commands and monitors are as often a dev server as a wait, so they hold the thread only
 // when the agent marked them awaited.
 function backgroundWorkHolds(thread: ThreadShell): boolean {
   return (thread.pendingBackgroundTasks ?? []).some(
-    (task) => task.awaited === true || (task.kind !== "command" && task.kind !== "monitor"),
+    (task) => task.kind === "subagent"
+      ? thread.runningSubagentCount !== 0
+      : task.awaited === true || (task.kind !== "command" && task.kind !== "monitor"),
   );
 }
 
 function runtimeStatus(thread: ThreadShell): ThreadShell["status"] | null {
   const parkAtIdle = backgroundWorkHolds(thread) && thread.status !== "failed";
-  if (thread.latestRunId === null && !parkAtIdle) return null;
-  return parkAtIdle ? "idle" : (thread.activityRunStatus ?? thread.status);
+  if (parkAtIdle) return "idle";
+  const status = thread.activityRunStatus ?? thread.status;
+  // A newly queued subagent can precede its run ID. Idle without a run means never started.
+  if (thread.latestRunId === null && status === "idle") return null;
+  return status;
 }
 
 export function latestRunCompletedAt(thread: ThreadShell): string | null {
@@ -86,10 +82,10 @@ function hasUnseenFailure(thread: ThreadShell): boolean {
   return after(latestRunCompletedAt(thread), thread.lastVisitedAt);
 }
 
-export function deriveStatus(thread: ThreadShell, childRequest: ChildRequest | null): ThreadStatus {
-  const own = pendingRequestOf(thread);
-  if (own === "approval" || childRequest === "approval") return "approval";
-  if (own === "user_input" || childRequest === "user_input") return "input";
+export function deriveStatus(thread: ThreadShell): ThreadStatus {
+  const kind = thread.pendingRuntimeRequest?.kind;
+  if (kind === "user_input") return "input";
+  if (kind !== undefined && kind !== "auth_refresh") return "approval";
   if ((thread.pendingGuestMessageCount ?? 0) > 0) return "request";
 
   const runtime = runtimeStatus(thread);
@@ -98,7 +94,7 @@ export function deriveStatus(thread: ThreadShell, childRequest: ChildRequest | n
   if (runtime !== null && ["queued", "starting", "running", "waiting"].includes(runtime)) {
     return "working";
   }
-  if (runtime === "idle") return "waiting";
+  if (runtime === "idle" || (runtime !== "failed" && (thread.runningSubagentCount ?? 0) > 0)) return "waiting";
   if (runtime === "failed") {
     if (thread.lastErrorClass === "usage_limit") return "limited";
     // A failure someone has already opened reads as done, like a seen completion.

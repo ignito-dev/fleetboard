@@ -33,6 +33,7 @@ export async function fixture(t: TestContext) {
   const owner = client();
   return {
     client, owner, password, storePath, machinePath, setup: hub.setup,
+    get root() { return "http://127.0.0.1:" + hub.port; },
     install: () => owner("setup", { code: hub.setup, password }),
     async restart() {
       await hub.close();

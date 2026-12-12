@@ -58,7 +58,8 @@ function thread(now, id, title, status, minutes, extra = {}) {
 
 function recent(now, project, titles) {
   const minutes = [12, 28, 43, 65, 96, 135];
-  return titles.map((title, i) => ({ title, project, since: ago(now, minutes[i]) }));
+  const providers = ["codex", "claudeAgent", "antigravity", "cursor", "pi", "opencode"];
+  return titles.map((title, i) => ({ title, project, provider: providers[i], since: ago(now, minutes[i]) }));
 }
 
 function machine(now, id, name, phase, load, threads, series, extra = {}) {
@@ -116,13 +117,13 @@ function baseMachines(now) {
         ],
       },
       [
-        thread(now, "payments-retry", "Approve migration: add retry columns to payments table", "approval", 14, { model: "claude-opus-5-5" }),
+        thread(now, "payments-retry", "Approve migration: add retry columns to payments table", "approval", 14, { provider: "claudeAgent", model: "claude-opus-5-5" }),
         thread(now, "search-facets", "Which facet order should the search sidebar use?", "input", 52, { project: "catalog" }),
         thread(now, "checkout-a11y", "Checkout accessibility pass: focus order and live regions", "working", 31),
-        thread(now, "image-cdn", "Move product images to the CDN resizer", "working", 22, { model: "gemini-4-neon" }),
+        thread(now, "image-cdn", "Move product images to the CDN resizer", "working", 22, { provider: "antigravity", model: "gemini-4-neon" }),
         thread(now, "flaky-cart", "Stabilise the flaky cart integration tests", "working", 9),
         thread(now, "inventory-sync", "Inventory sync: batch writes and backoff", "working", 6, { project: "warehouse" }),
-        thread(now, "tax-rules", "Review tax rule engine refactor", "waiting", 4, { model: "claude-opus-5-5" }),
+        thread(now, "tax-rules", "Review tax rule engine refactor", "waiting", 4, { provider: "claudeAgent", model: "claude-opus-5-5" }),
         thread(now, "email-templates", "Port order emails to the new template system", "preparing", 1),
       ],
       history(now, 11, { cpu: 82, memory: 79, working: 5 }),
@@ -147,7 +148,7 @@ function baseMachines(now) {
       },
       [
         thread(now, "ios-widgets", "iOS widget: order status timeline", "working", 18, { project: "mobile" }),
-        thread(now, "push-copy", "Rewrite push notification copy for delivery updates", "working", 11, { project: "mobile", model: "claude-fable-5-2" }),
+        thread(now, "push-copy", "Rewrite push notification copy for delivery updates", "working", 11, { project: "mobile", provider: "claudeAgent", model: "claude-fable-5-2" }),
         thread(now, "release-notes", "Draft release notes for 4.12", "ready", 3, { project: "mobile", unread: true }),
       ],
       history(now, 23, { cpu: 34, memory: 58, working: 2 }),

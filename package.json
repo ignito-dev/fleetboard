@@ -1,6 +1,6 @@
 {
   "name": "fleetboard",
-  "version": "0.2.0-tv.1",
+  "version": "0.2.0",
   "description": "A wall display for your T3 Code machines: what each one is doing, which agents need you, and how loaded it is.",
   "type": "module",
   "bin": {
@@ -13,6 +13,8 @@
     "public/*.js",
     "public/manifest.webmanifest",
     "public/icon-*.png",
+    "public/vendor/providers.svg",
+    "public/vendor/antigravity.png",
     "public/vendor/qr.js",
     "public/vendor/qr.LICENSE",
     "themes/README.md",

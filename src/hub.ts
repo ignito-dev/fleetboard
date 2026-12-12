@@ -1,16 +1,20 @@
-// The hub: one connection per machine, an hour of history for each, and an HTTP server
+// The hub: one connection per machine, rolling history for each, and an HTTP server
 // that gives the wall display its page and one summary of the fleet.
 
 import { watchFile, unwatchFile } from "node:fs";
 import { createServer, type IncomingMessage } from "node:http";
+import { join } from "node:path";
 import type { AddressInfo } from "node:net";
 
 import { createAuth, display, field, HttpError, owner, requireOwner } from "./auth.ts";
 import { HUB_PATH, readStore, savePrivate } from "./store.ts";
-import { History, SAMPLE_INTERVAL_MS } from "./history.ts";
+import { HOME } from "./home.ts";
+import {
+  DEFAULT_HISTORY_MINUTES, HISTORY_MINUTES, History, historyKey, readHistory, SAMPLE_INTERVAL_MS, saveHistory,
+} from "./history.ts";
 import { loadMachines, reason, updateMachine } from "./machines.ts";
 import { listThemes, resolveTheme, staticFile } from "./static.ts";
-import { summarizeMachine } from "./summary.ts";
+import { summarizeFleet } from "./summary.ts";
 import { MachineConnection, type MachineConfig } from "./t3/connection.ts";
 
 export interface Hub {
@@ -52,9 +56,24 @@ export async function startHub(options: Options): Promise<Hub> {
   const storePath = options.storePath ?? HUB_PATH;
   const machinePath = options.machinePath;
   const auth = createAuth(storePath);
+  const historyPath = options.storePath ? storePath + ".history.json" : join(HOME, "history.json");
+  const configured = readStore(storePath).historyMinutes;
+  let historyMinutes = configured && HISTORY_MINUTES.includes(configured) ? configured : DEFAULT_HISTORY_MINUTES;
+  let historyWriteFailed = false;
   let fleet: { config: MachineConfig; connection: MachineConnection; history: History }[] = [];
   let closed = false;
-  function sync(machines: readonly MachineConfig[]) {
+
+  function persistHistory() {
+    try {
+      saveHistory(historyPath, fleet);
+      historyWriteFailed = false;
+    } catch {
+      if (!historyWriteFailed) console.warn("Could not save graph history. Keeping readings in memory.");
+      historyWriteFailed = true;
+    }
+  }
+
+  function sync(machines: readonly MachineConfig[], saved?: Map<string, History>) {
     if (closed) return;
     const previous = new Map(fleet.map(entry => [entry.config.id, entry]));
     fleet = machines.map(config => {
@@ -66,9 +85,16 @@ export async function startHub(options: Options): Promise<Hub> {
       }
       const connection = new MachineConnection(config, () => undefined);
       connection.start();
-      return { config, connection, history: current?.history ?? new History() };
+      const history = current?.config.url === config.url ? current.history : saved?.get(historyKey(config)) ?? new History();
+      history.trim(Date.now(), historyMinutes);
+      return { config, connection, history };
     });
     for (const { connection } of previous.values()) connection.stop();
+    if (previous.size || saved?.size) persistHistory();
+  }
+
+  function summaries(now: number) {
+    return summarizeFleet(fleet.map(entry => entry.connection.state), now);
   }
 
   function refresh() {
@@ -80,7 +106,19 @@ export async function startHub(options: Options): Promise<Hub> {
   }
 
   async function manage(request: IncomingMessage, path: string, body: Record<string, unknown>) {
-    requireOwner(request, readStore(storePath));
+    const settings = readStore(storePath);
+    requireOwner(request, settings);
+    if (path === "/api/manage/history") {
+      const minutes = body.minutes;
+      if (typeof minutes !== "number" || !HISTORY_MINUTES.includes(minutes)) {
+        throw new HttpError(400, "Choose a graph history period from the list.");
+      }
+      savePrivate(storePath, { ...settings, historyMinutes: minutes });
+      historyMinutes = minutes;
+      for (const { history } of fleet) history.trim(Date.now(), minutes);
+      persistHistory();
+      return { historyMinutes, historyWriteFailed };
+    }
     if (path.startsWith("/api/manage/machines/") && machinePath) {
       const action = path.slice("/api/manage/machines/".length);
       sync(await updateMachine(action, body, machinePath));
@@ -116,7 +154,8 @@ export async function startHub(options: Options): Promise<Hub> {
 
   const server = createServer(async (request, response) => {
     response.setHeader("Cache-Control", "no-store");
-    response.setHeader("Referrer-Policy", "no-referrer");
+    // Tizen 5.5 also strips Origin from same-origin POSTs under no-referrer.
+    response.setHeader("Referrer-Policy", "same-origin");
     response.setHeader("X-Content-Type-Options", "nosniff");
     response.setHeader("X-Frame-Options", "DENY");
     function json(data: unknown, status = 200) {
@@ -145,14 +184,20 @@ export async function startHub(options: Options): Promise<Hub> {
         }
       }
       if (path === "/api/link/status") return json(auth.status(request));
-      if (path === "/manage.html" && !owner(request, readStore(storePath))) {
-        response.writeHead(303, { location: "/link.html?manage" }).end();
+      if (path === "/manage.html" || path === "/link.html" || path === "/index.html") {
+        const target = path === "/index.html" ? "/" : path.slice(0, -5);
+        response.writeHead(302, { location: target + url.search }).end();
+        return;
+      }
+      if (path === "/manage" && !owner(request, readStore(storePath))) {
+        response.writeHead(303, { location: "/link?manage" }).end();
         return;
       }
       if (path === "/api/manage") {
         const store = readStore(storePath);
         requireOwner(request, store);
         return json({
+          historyMinutes, historyOptions: HISTORY_MINUTES, historyWriteFailed,
           machines: fleet.map(({ config, connection }) => ({
             id: config.id, name: config.name ?? "", label: connection.state.label, url: config.url,
             phase: connection.state.phase, reason: reason(connection.state.phase),
@@ -174,10 +219,11 @@ export async function startHub(options: Options): Promise<Hub> {
         }
         return json({
           generatedAt: now,
+          historyMinutes,
           display: screen ? { theme: await resolveTheme(screen.theme), primary: screen.primary ?? "" } : null,
-          machines: fleet.map(({ connection, history }) => ({
-            ...summarizeMachine(connection.state, now),
-            history: history.series,
+          machines: summaries(now).map((machine, i) => ({
+            ...machine,
+            history: fleet[i]!.history.series,
           })),
         });
       }
@@ -199,12 +245,11 @@ export async function startHub(options: Options): Promise<Hub> {
 
   const sampler = setInterval(() => {
     const now = Date.now();
-    for (const { connection, history } of fleet) {
-      history.record(summarizeMachine(connection.state, now), now);
-    }
+    summaries(now).forEach((machine, i) => fleet[i]!.history.record(machine, now, historyMinutes));
+    if (fleet.length || historyWriteFailed) persistHistory();
   }, SAMPLE_INTERVAL_MS);
 
-  sync(options.machines);
+  sync(options.machines, readHistory(historyPath));
   if (machinePath) watchFile(machinePath, { interval: 2000 }, refresh);
   return {
     setup: auth.setup,

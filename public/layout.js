@@ -18,6 +18,55 @@ export function threadPage(rows, attention, capacity, previous, now) {
   return { visible, pages, page, nextAt: advance ? now + 10000 : previous.nextAt };
 }
 
+// Parent headings exist only on the display. Charge one slot per family on each
+// page where it appears, so a heading never gets stranded below the last worker.
+export function remoteThreadPage(threads, capacity, previous, now) {
+  const alerts = threads.filter(thread => thread.attention);
+  if (capacity === 1) return threadPage(threads, alerts.length, capacity, previous, now);
+
+  const byId = new Map(threads.map(thread => [thread.id, thread]));
+  const origins = new Map();
+  for (const thread of threads) {
+    let root = thread;
+    let depth = 0;
+    while (root && root.parentId && depth++ < threads.length) root = byId.get(root.parentId);
+    if (root && root.delegatedBy) origins.set(thread, root.delegatedBy);
+  }
+
+  function group(rows) {
+    const families = new Map();
+    for (const row of rows) {
+      const origin = origins.get(row);
+      const key = origin ? origin.group : row;
+      if (!families.has(key)) families.set(key, origin ? [{ heading: origin }] : []);
+      families.get(key).push(row);
+    }
+    return [].concat(...families.values());
+  }
+
+  if (capacity === Infinity) return { visible: group(threads) };
+
+  // Reserve space for one more worker and its heading when pinning alerts.
+  const pinned = [];
+  for (const alert of alerts) {
+    if (group(pinned.concat(alert)).length > capacity - 2) break;
+    pinned.push(alert);
+  }
+  const pages = [];
+  let pageRows = pinned.slice();
+  const rest = group(threads.slice(pinned.length)).filter(row => !row.heading);
+  for (const thread of rest) {
+    if (group(pageRows.concat(thread)).length > capacity) {
+      pages.push(group(pageRows));
+      pageRows = pinned.slice();
+    }
+    pageRows.push(thread);
+  }
+  pages.push(group(pageRows));
+  const rotation = threadPage(pages, 0, 1, previous, now);
+  return { ...rotation, visible: rotation.visible[0] };
+}
+
 /** Splits `count` cards into rows of nearly equal size, the shorter rows first. */
 function rowSizes(count, rows) {
   const base = Math.floor(count / rows);

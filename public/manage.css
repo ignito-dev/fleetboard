@@ -28,19 +28,30 @@ section p { margin: 0; padding: 1.2rem; border: 1px dashed var(--border); border
 .row .phase { font-size: .87rem; color: var(--warning-fg); margin-top: .3rem; }
 .row .online { color: var(--success); }
 .row .unauthorized, .row .incompatible, .danger { color: var(--error-fg); }
+#history h2 { margin: 0; }
+#history label { margin: 0; font: inherit; }
+#history p { margin: .6rem 0; font-size: .92rem; }
+#history-warning { color: var(--warning-fg); }
+.history-controls { display: flex; gap: .75rem; margin-top: 1rem; }
+.history-controls > * { margin: 0; }
+.history-controls select { flex: 1; min-width: 0; }
+.history-controls button { width: auto; padding-inline: 1.5rem; }
 .endpoint { display: flex; gap: .75rem; }
 .endpoint label { flex: 1; min-width: 0; margin: 0; }
 #port-field { flex: 0 0 6.5rem; }
 #port-field input::placeholder { color: var(--muted); }
 details, label > span:not(#token-label) { color: var(--muted); font-weight: 400; }
 summary { cursor: pointer; padding: .5rem 0; }
-#machine code, #theme-prompt { display: block; padding: .8rem; background: var(--card); user-select: all; overflow-wrap: anywhere; }
-#machine code { font-size: .85rem; }
+#token-command, #theme-prompt {
+  display: block; margin: 0; padding: .8rem; border-radius: .65rem;
+  background: var(--card); color: var(--fg); user-select: all; overflow-wrap: anywhere;
+}
+#token-command { font-size: .85rem; }
+#machine details .heading { font-size: .93rem; color: var(--fg); flex-wrap: wrap; }
 #theme-help { margin-top: 1rem; font-size: .93rem; }
 #theme-help summary { color: #b3c8ff; font-weight: 600; }
 #theme-help code, #theme-help strong { color: var(--fg); }
 #theme-help code { overflow-wrap: anywhere; }
-#theme-prompt { margin: 0; border-radius: .65rem; color: var(--fg); }
 footer { margin: 1.35rem 0 .6rem; }
 #display footer { position: sticky; bottom: 0; padding: .85rem 0; background: var(--bg); }
 footer button { margin: 0; width: 65%; }

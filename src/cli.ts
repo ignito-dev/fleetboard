@@ -95,11 +95,11 @@ async function start(): Promise<void> {
   console.log(`  Display    ${address}`);
   for (const other of others) console.log(`             ${other}  (from other devices)`);
   if (hub.setup) {
-    console.log(`  Set up     ${address}/link.html   Setup code: ${hub.setup}`);
+    console.log(`  Set up     ${address}/link   Setup code: ${hub.setup}`);
   } else {
     console.log(`  Link once  ${address}/#link=${hub.shortcut}  (valid for 10 minutes)`);
   }
-  console.log(`  Manage     ${address}/manage.html`);
+  console.log(`  Manage     ${address}/manage`);
   console.log(`  Preview    ${address}/?demo  (made-up machines)`);
   console.log(`  Themes     ${themes.join(", ")}`);
   console.log(`             Preview a theme with ?demo&theme=<name>.\n`);

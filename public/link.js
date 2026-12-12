@@ -21,7 +21,7 @@ async function init() {
       login.elements.password.placeholder = "At least 10 characters";
       login.querySelector("button").textContent = "Create owner password";
     }
-    if (managing && status.owner) return location.replace("/manage.html");
+    if (managing && status.owner) return location.replace("/manage");
     login.hidden = status.owner;
     approve.hidden = !status.owner;
   } catch {
@@ -41,7 +41,7 @@ for (const form of [login, approve]) {
       if (form === login) {
         await api(setup ? "setup" : "session", data);
         login.reset();
-        if (managing || (setup && !code)) return location.replace("/manage.html");
+        if (managing || (setup && !code)) return location.replace("/manage");
         login.hidden = true;
         approve.hidden = false;
       } else {

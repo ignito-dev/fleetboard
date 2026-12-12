@@ -7,7 +7,7 @@
             android:orientation="vertical" android:gravity="center" android:paddingTop="20dp" android:paddingBottom="20dp">
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:text="Fleetboard" android:textSize="32sp" android:fontFamily="sans-serif-medium"
-                android:drawableStart="@mipmap/ic_launcher" android:drawablePadding="8dp" android:gravity="center_vertical"/>
+                android:drawableStart="@drawable/brand" android:drawablePadding="8dp" android:gravity="center_vertical"/>
             <TextView android:id="@+id/status" android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:gravity="center" android:layout_marginTop="12dp" android:layout_marginBottom="12dp"
                 android:accessibilityLiveRegion="polite" android:textColor="#c4c4cf" android:textSize="16sp"/>
