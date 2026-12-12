@@ -24,6 +24,35 @@ test("only the hub page can set up the owner, who can sign in and out", async t 
   assert.equal((await owner("session", { password })).status, 401);
 });
 
+test("direct sign-in links one named display without granting management access", async t => {
+  const { owner, client, install, password, restart } = await fixture(t);
+  await install();
+  const browser = client();
+  const details = { name: " Desk ", password };
+  assert.equal((await browser("link/password", { ...details, name: " " })).status, 400);
+  assert.equal((await browser("link/password", { ...details, password: "incorrect" })).status, 401);
+  assert.equal((await browser("state")).status, 401);
+  assert.equal((await browser("link/password", details)).status, 200);
+  assert.equal((await browser("link/password", details)).status, 200);
+  assert.equal((await browser("manage")).status, 401);
+  const { displays } = (await owner<{ displays: { name: string; id: string }[] }>("manage")).data;
+  assert.deepEqual(displays.map(d => d.name), ["Desk"]);
+  await restart();
+  assert.equal((await browser("state")).status, 200);
+  assert.equal((await owner("manage/displays/unlink", { id: displays[0]!.id })).status, 200);
+  assert.equal((await browser("state")).status, 401);
+});
+
+test("direct sign-in retires an outstanding TV code in the same browser", async t => {
+  const { owner, client, install, password } = await fixture(t);
+  await install();
+  const browser = client();
+  const { data } = await browser("link/start", {});
+  assert.equal((await browser("link/password", { name: "Tablet", password })).status, 200);
+  assert.equal((await owner("link/approve", { code: data.code, name: "TV" })).status, 400);
+  assert.equal((await browser("state")).status, 200);
+});
+
 test("two displays link independently, survive restart and lose access on revocation", async t => {
   const { client, owner, install, restart, storePath } = await fixture(t);
   await install();
@@ -61,7 +90,10 @@ test("link expires after ten minutes and repeated wrong codes or passwords are l
   assert.equal((await approve()).status, 400);
   for (let i = 0; i < 4; i++) await approve();
   assert.equal((await approve()).status, 429);
-  for (let i = 0; i < 5; i++) assert.equal((await client()("session", { password: "wrong" })).status, 401);
+  for (let i = 0; i < 5; i++) {
+    const route = i % 2 ? "link/password" : "session";
+    assert.equal((await client()(route, { name: "Desk", password: "wrong" })).status, 401);
+  }
   assert.equal((await client()("session", { password: "wrong" })).status, 429);
   t.mock.timers.tick(60000);
   assert.equal((await approve()).status, 400);

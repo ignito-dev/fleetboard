@@ -259,6 +259,8 @@
 :root[data-theme="retro-desk"] .card[data-w="compact"] .tile { padding: 0 0.3rem; }
 :root[data-theme="retro-desk"] .card[data-h] .volumes { margin-top: 0; }
 :root[data-theme="retro-desk"] .card[data-h] .tiles { padding: 0.35rem 0; }
+:root[data-theme="retro-desk"] .card[data-h] .thread,
+:root[data-theme="retro-desk"] .card[data-h] .more { padding-block: .1rem; line-height: 1.2; }
 
 :root[data-theme="retro-desk"] .card[data-stale] {
   --muted: #08080a;

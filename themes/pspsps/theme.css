@@ -42,7 +42,7 @@ body.conjured > :is(#summary, #machines) {
   color: var(--bone);
   text-align: center;
   font:
-    500 min(2.65vh, 3.9vw) / 1.25 Fraunces,
+    500 min(3.15vh, 4.1vw) / 1.25 Fraunces,
     serif;
   pointer-events: none;
 }
@@ -55,7 +55,7 @@ body.conjured > :is(#summary, #machines) {
   text-transform: uppercase;
   letter-spacing: 0.1em;
   font:
-    700 min(4.6vh, 5.9vw) / 1.2 Cinzel,
+    700 min(5.1vh, 6.2vw) / 1.2 Cinzel,
     serif;
   margin-bottom: 0.19em;
 }

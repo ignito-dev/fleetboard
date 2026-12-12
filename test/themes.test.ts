@@ -16,7 +16,31 @@ await writeFile(join(home, "machines.json"), '{"machines":[{"url":"http://x","to
 await mkdir(join(home, "themes/default"), { recursive: true });
 await writeFile(join(home, "themes/default/theme.css"), ":root { --bg: blue; }");
 
-const { listThemes, staticFile } = await import("../src/static.ts");
+const { listThemes, staticFile, resolveTheme } = await import("../src/static.ts");
+
+test("the home screen app opens the wall and serves every icon at its advertised size", async () => {
+  const wall = String((await staticFile("/"))?.body);
+  assert.match(wall, /rel="manifest" href="\/manifest.webmanifest"/);
+  assert.match(wall, /rel="apple-touch-icon" sizes="180x180" href="\/icon-180.png"/);
+  const file = await staticFile("/manifest.webmanifest");
+  assert.equal(file?.type, "application/manifest+json");
+  const manifest = JSON.parse(String(file.body));
+  assert.equal(manifest.start_url, "/");
+  assert.equal(manifest.display, "standalone");
+  const sizes = new Set();
+  for (const icon of [...manifest.icons, { src: "/icon-180.png", sizes: "180x180" }]) {
+    const image = await staticFile(icon.src);
+    assert.equal(image?.type, "image/png");
+    assert.ok(Buffer.isBuffer(image.body));
+    assert.equal(icon.sizes, `${image.body.readUInt32BE(16)}x${image.body.readUInt32BE(20)}`);
+    sizes.add(icon.sizes);
+  }
+  assert.ok(sizes.has("192x192") && sizes.has("512x512"));
+});
+
+test("pspsps comes after built-in and custom themes", async () => {
+  assert.equal((await listThemes()).at(-1)?.id, "pspsps");
+});
 
 test("a folder dropped into the home themes folder is served as a theme", async () => {
   const css = await staticFile("/themes/sample/theme.css");
@@ -42,6 +66,30 @@ test("the owner's theme wins over a built-in one of the same name", async () => 
   const themes = await listThemes();
   assert.equal(themes.filter((theme) => theme.id === "default").length, 1);
   assert.equal(themes.find((theme) => theme.id === "default")?.builtIn, false);
+});
+
+test("a retired theme has the same replacement on the wall and in the picker", async t => {
+  const { fixture } = await import("./helpers.ts");
+  const { readStore, savePrivate } = await import("../src/store.ts");
+  const { owner, client, install, storePath } = await fixture(t);
+  await install();
+  const wall = client();
+  const { data } = await wall("link/start", {});
+  await owner("link/approve", { code: data.code, name: "TV" });
+  const store = readStore(storePath);
+  store.displays[0]!.theme = "terminal-neon";
+  savePrivate(storePath, store);
+  assert.equal((await wall<{ display: { theme: string } }>("state")).data.display.theme, "terminal");
+  assert.equal((await owner<{ displays: { theme: string }[] }>("manage")).data.displays[0]!.theme, "terminal");
+});
+
+test("a custom theme can reuse a retired name", async () => {
+  assert.equal(await resolveTheme("studio"), "default");
+  assert.equal(await resolveTheme("graphite"), "default");
+  await mkdir(join(home, "themes/graphite"));
+  await writeFile(join(home, "themes/graphite/theme.css"), ":root { --bg: grey; }");
+  assert.equal(await resolveTheme("graphite"), "graphite");
+  assert.equal(await resolveTheme("graphite", true), "default");
 });
 
 test("a request cannot reach past a theme's own files", async () => {

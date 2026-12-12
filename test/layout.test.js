@@ -1,7 +1,36 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { planLayout } from "../public/layout.js";
+import { planLayout, threadPage } from "../public/layout.js";
+
+test("a busy card keeps alerts in view and cycles on schedule across live updates", () => {
+  const rows = ["approve", "input", "one", "two", "three"];
+  const first = threadPage(rows, 2, 4, null, 500);
+  assert.deepEqual(first.visible, ["approve", "input", "one", "two"]);
+  assert.equal(first.pages, 2);
+  const update = threadPage([...rows], 2, 4, first, 5500);
+  assert.deepEqual(update, first);
+  const second = threadPage(rows, 2, 4, update, 10500);
+  assert.deepEqual(second.visible, ["approve", "input", "two", "three"]);
+  assert.deepEqual(threadPage(rows, 2, 4, second, 20500).visible, first.visible);
+});
+
+test("every agent gets a turn even with more alerts than slots", () => {
+  const rows = [1, 2, 3, 4, 5, 6, 7, 8];
+  for (let capacity = 1; capacity < rows.length; capacity++) {
+    for (let attention = 0; attention <= rows.length; attention++) {
+      const seen = new Set();
+      let group = null;
+      for (let i = 0; i < rows.length; i++) {
+        group = threadPage(rows, attention, capacity, group, i * 10000);
+        assert.equal(new Set(group.visible).size, capacity);
+        for (const row of group.visible) seen.add(row);
+        if (i + 1 === group.pages) break;
+      }
+      assert.deepEqual(seen, new Set(rows));
+    }
+  }
+});
 
 /** Paints every card onto a grid of cells and returns the cells, so holes and overlaps show. */
 function paint(plan) {

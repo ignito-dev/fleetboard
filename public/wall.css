@@ -15,7 +15,7 @@
      starts and ends on the same edges as the text inside the cards. */
   --gutter: 0.8rem;
   --pad: 1.1rem;
-  font-size: clamp(9px, 1.04vw, 40px);
+  font-size: clamp(9px, 1.12vw, 43px);
 }
 
 * { box-sizing: border-box; }
@@ -34,13 +34,42 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Keep the offer outside the theme's grid, including themes with a bottom taskbar. */
+body.installable { padding-top: 52px; }
+#install-help:not([open]) { display: none; }
+#install:not([hidden]) {
+  position: absolute; inset: 0 0 auto; z-index: 5; height: 52px;
+  display: flex; justify-content: center; align-items: center;
+  background: var(--card); border-bottom: 1px solid var(--border);
+}
+#install button, #install-help button {
+  margin: 0; padding: 0 12px; width: auto; min-height: 44px; cursor: pointer;
+  border: 0; border-radius: var(--radius-small); color: var(--fg); background: none;
+  font: 600 15px/1.35 var(--font);
+}
+#install-action { display: flex; gap: 10px; align-items: center; max-width: calc(100% - 96px); }
+#install-action img { border-radius: 7px; }
+#install #install-dismiss { position: absolute; right: 4px; width: 44px; font-size: 24px; color: var(--muted); }
+#install-help {
+  width: min(360px, 92vw); border-radius: var(--radius); padding: 22px;
+  background: var(--card); border: 1px solid var(--border); color: var(--fg);
+  font: 400 16px/1.5 var(--font);
+}
+#install-help::backdrop { background: var(--bg); opacity: .7; }
+#install-help h2 { margin: 0; font-size: 1.25em; line-height: 1.25; text-wrap: balance; }
+#install-help ol { padding-left: 1.35em; }
+#install-help li { margin-bottom: .6em; }
+#install-help svg { vertical-align: -.1em; }
+#install-help p { color: var(--muted); font-size: .9em; }
+#install-help button { width: 100%; background: var(--fg); color: var(--card); }
+
 /* ---- Summary bar ---- */
 
 /* One line of text on one baseline: the headline, two facts, then the clock. */
 #summary {
   display: flex;
   align-items: baseline;
-  gap: 2rem;
+  gap: 1.35rem;
   padding: 0.6rem calc(var(--gutter) + var(--pad) + var(--edge)) 0.5rem;
   white-space: nowrap;
 }
@@ -241,12 +270,26 @@ body {
 .thread[data-tone="warning"] .state { color: var(--warning-fg); }
 .thread[data-tone="error"] .state { color: var(--error-fg); }
 /* Only a row that needs someone colours its label; the rest carry a dot. */
-.title { flex: 1 1 auto; min-width: 0; font-size: var(--t-body); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.title, .age { font-size: var(--t-body); }
+.title { flex: 1 1 auto; min-width: 0; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* State, context and age are fixed columns, so titles and contexts line up down the card. */
 .meta { flex: 0 0 28%; font-size: var(--t-caption); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.age { flex: none; width: 3.6rem; text-align: right; font-size: var(--t-caption); color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.age { flex: none; width: 3.6rem; min-width: max-content; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .thread[data-tone="warning"] .age, .thread[data-tone="error"] .age { color: var(--fg); font-weight: 600; }
 .card[data-stale] .thread { opacity: 0.5; }
+.thread[data-completed] .title { color: var(--muted); text-decoration: line-through; text-decoration-thickness: 1px; }
+
+@media (min-width: 721px) and (orientation: landscape) {
+  .title, .age { font-size: calc(var(--t-body) * 1.12); }
+  .card:not([data-w]) .title, .card:not([data-w]) .age { font-size: calc(var(--t-body) * 1.18); }
+  .card:not([data-w]) .state { font-size: calc(var(--t-caption) * 1.1); }
+  .state { min-width: max-content; }
+  .thread { padding-block: .35rem; }
+  .card[data-h] .thread { padding-block: .19rem; }
+  .card[data-h] { gap: .45rem; padding-block: .55rem; }
+  .card-head h2 { font-size: calc(var(--t-title) * 1.1); }
+  .meta { flex-basis: 23%; }
+}
 
 .more { padding: 0.35rem 0 0; border-top: 1px solid var(--border); font-size: var(--t-caption); color: var(--muted); }
 .note { align-self: start; padding-top: 0.6rem; border-top: 1px solid var(--border); color: var(--muted); }
@@ -266,11 +309,12 @@ body {
 .card[data-w] .meta,
 .card[data-w] .tile-top span:last-child { display: none; }
 .card[data-w="narrow"] .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.9fr); }
+.card[data-w="narrow"] .tile { padding-inline: .4rem; }
 .card[data-h="short"] .spark,
 .card[data-h="short"] .volumes > :not(.fullest) { display: none; }
 
 .card[data-w="compact"] { --tile: transparent; --tile-line: transparent; --tile-rule: transparent; }
-.card[data-w="compact"] .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.card[data-w="compact"] .tiles { grid-template-columns: .9fr 1fr .86fr 1.24fr; gap: .35rem; }
 .card[data-w="compact"] .tile { padding: 0; }
 .card[data-w="compact"] .tile-value { font-size: var(--t-title); }
 .card[data-w="compact"] .tile-value small { font-size: var(--t-caption); }

@@ -308,7 +308,7 @@
 /* A third of the screen still has room for two requests and the overflow count. */
 :root[data-theme="retro-dialup"] .card[data-h] { gap: 0.28rem; }
 :root[data-theme="retro-dialup"] .card[data-h] .thread,
-:root[data-theme="retro-dialup"] .card[data-h] .more { padding: 0.26rem 0.5rem; }
+:root[data-theme="retro-dialup"] .card[data-h] .more { padding: 0.15rem 0.5rem; line-height: 1.2; }
 :root[data-theme="retro-dialup"] .card[data-w="compact"] .tile-top { margin: 0; }
 
 /* The office assistant */

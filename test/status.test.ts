@@ -74,7 +74,7 @@ test("unread needs a completion newer than the last visit", () => {
   assert.equal(hasUnseenCompletion(done), false);
 });
 
-test("a subagent's request surfaces on its listed root, and quiet threads are left out", () => {
+test("a subagent's request surfaces on its listed root, separate from completed work", () => {
   const root = thread({ id: "root", status: "running", activityRunStatus: "running" });
   const child = thread({
     id: "child",
@@ -85,8 +85,46 @@ test("a subagent's request surfaces on its listed root, and quiet threads are le
   const summary = summarizeMachine(machine([root, child, quiet]), Date.parse("2026-12-11T12:00:00.000Z"));
 
   assert.deepEqual(summary.threads.map((entry) => [entry.id, entry.status]), [["root", "approval"]]);
+  assert.deepEqual(summary.completed, [{ title: quiet.title, project: "Project", since: quiet.updatedAt }]);
   assert.deepEqual(summary.counts, { attention: 1, working: 0, unread: 0 });
   assert.equal(summary.threads[0]?.project, "Project");
+});
+
+test("recent results use the latest successful run, newest first, without duplicating unread work", () => {
+  const now = Date.parse("2026-12-11T12:00:00Z");
+  const rows = [
+    thread({ id: "old", title: "Old", latestRunCompletedAt: "2026-12-11T08:00:00Z" }),
+    thread({ id: "seen", title: "Seen", lastVisitedAt: "2026-12-11T11:00:00Z" }),
+    thread({ id: "unread", lastVisitedAt: "2026-12-11T09:00:00Z" }),
+    thread({ id: "settled", title: "Filed", settledAt: "2026-12-11T11:30:00Z", latestRunCompletedAt: "2026-12-11T11:00:00Z" }),
+    thread({ id: "snoozed", snoozedUntil: "2026-12-12T12:00:00Z" }),
+    thread({ id: "failed", status: "failed", lastVisitedAt: "2026-12-11T11:00:00Z" }),
+    thread({ id: "cancelled", status: "cancelled" }),
+    thread({ id: "rolled-back", status: "rolled_back", lastVisitedAt: "2026-12-11T09:00:00Z" }),
+    thread({ id: "deleted", deletedAt: "2026-12-11T11:00:00Z" }),
+    thread({ id: "archived", archivedAt: "2026-12-11T11:00:00Z" }),
+    thread({ id: "resumed", activityRunStatus: "running" }),
+    thread({ id: "no-run", latestRunId: null }),
+  ];
+  const summary = summarizeMachine(machine(rows), now);
+  assert.deepEqual(summary.completed.map(t => t.title), ["Filed", "Seen", "Old"]);
+  assert.deepEqual(summary.threads.map(t => t.id), ["resumed", "unread"]);
+  assert.deepEqual(summary.counts, { working: 1, attention: 0, unread: 1 });
+});
+
+test("completion history is bounded and drops a thread when work resumes", () => {
+  const now = Date.parse("2026-12-11T12:00:00Z");
+  const rows = machine(Array.from({ length: 30 }, (_, i) => thread({
+    id: String(i), title: String(i), latestRunCompletedAt: new Date(now - i * 60000).toISOString(),
+  })));
+  const before = summarizeMachine(rows, now);
+  assert.equal(before.completed.length, 16);
+  assert.equal(before.completed.at(-1)?.title, "15");
+  rows.threads.set("0", thread({ id: "0", title: "0", status: "running" }));
+  const after = summarizeMachine(rows, now);
+  assert.equal(after.threads[0]?.title, "0");
+  assert.equal(after.completed[0]?.title, "1");
+  assert.equal(after.completed.at(-1)?.title, "16");
 });
 
 test("a project-refresh snapshot keeps the threads from the full snapshot", () => {

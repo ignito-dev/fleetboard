@@ -12,6 +12,9 @@ header .brand { font-size: 1.1rem; }
 .heading { margin-bottom: .35rem; }
 section { margin: 1.15rem 0 1.9rem; }
 section p { margin: 0; padding: 1.2rem; border: 1px dashed var(--border); border-radius: .9rem; }
+.wall-actions { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+.wall-actions > * { margin: 0; }
+#copy-wall { background: var(--card); color: var(--fg); border: 1px solid var(--border); }
 .row {
   margin: 0 0 .65rem; background: var(--card); color: var(--fg); font-weight: 400;
   padding: 1rem; text-align: left; display: flex; align-items: center; gap: .9rem;
@@ -25,9 +28,19 @@ section p { margin: 0; padding: 1.2rem; border: 1px dashed var(--border); border
 .row .phase { font-size: .87rem; color: var(--warning-fg); margin-top: .3rem; }
 .row .online { color: var(--success); }
 .row .unauthorized, .row .incompatible, .danger { color: var(--error-fg); }
+.endpoint { display: flex; gap: .75rem; }
+.endpoint label { flex: 1; min-width: 0; margin: 0; }
+#port-field { flex: 0 0 6.5rem; }
+#port-field input::placeholder { color: var(--muted); }
 details, label > span:not(#token-label) { color: var(--muted); font-weight: 400; }
 summary { cursor: pointer; padding: .5rem 0; }
-code { display: block; padding: .8rem; background: var(--card); font-size: .85rem; user-select: all; overflow-wrap: anywhere; }
+#machine code, #theme-prompt { display: block; padding: .8rem; background: var(--card); user-select: all; overflow-wrap: anywhere; }
+#machine code { font-size: .85rem; }
+#theme-help { margin-top: 1rem; font-size: .93rem; }
+#theme-help summary { color: #b3c8ff; font-weight: 600; }
+#theme-help code, #theme-help strong { color: var(--fg); }
+#theme-help code { overflow-wrap: anywhere; }
+#theme-prompt { margin: 0; border-radius: .65rem; color: var(--fg); }
 footer { margin: 1.35rem 0 .6rem; }
 #display footer { position: sticky; bottom: 0; padding: .85rem 0; background: var(--bg); }
 footer button { margin: 0; width: 65%; }
@@ -41,6 +54,11 @@ legend { font-size: 1.1rem; font-weight: 600; margin-bottom: .85rem; }
 }
 #themes label.selected { border-color: #adc4ff; }
 #themes img { width: 100%; display: block; border-radius: .32rem; }
+#theme-preview {
+  position: fixed; z-index: 1; pointer-events: none; object-fit: contain;
+  background: var(--bg); border-radius: .6rem; outline: 1px solid var(--border);
+  box-shadow: 0 .75rem 2rem #0009;
+}
 #themes input { display: inline-block; min-height: 0; width: 1rem; height: 1rem; vertical-align: middle; margin: .6rem .45rem; accent-color: #aec4ff; }
 [role=alert]:empty, [role=status]:empty { display: none; }
 [role=alert], [role=status] {

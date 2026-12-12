@@ -5,6 +5,19 @@
 const gcd = (a, b) => (b === 0 ? a : gcd(b, a % b));
 const lcm = (a, b) => (a * b) / gcd(a, b);
 
+/** Attention rows come first. Leave at least one slot to cycle through the rest. */
+export function threadPage(rows, attention, capacity, previous, now) {
+  const pinned = Math.min(attention, capacity - 1);
+  const size = capacity - pinned;
+  const pages = Math.ceil((rows.length - pinned) / size);
+  const advance = !previous || now >= previous.nextAt;
+  const page = advance ? ((previous?.page ?? -1) + 1) % pages : previous.page % pages;
+  // Overlap the preceding page when the last group would leave empty slots.
+  const start = Math.min(pinned + page * size, rows.length - size);
+  const visible = rows.slice(0, pinned).concat(rows.slice(start, start + size));
+  return { visible, pages, page, nextAt: advance ? now + 10000 : previous.nextAt };
+}
+
 /** Splits `count` cards into rows of nearly equal size, the shorter rows first. */
 function rowSizes(count, rows) {
   const base = Math.floor(count / rows);

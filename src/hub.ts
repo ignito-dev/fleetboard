@@ -9,7 +9,7 @@ import { createAuth, display, field, HttpError, owner, requireOwner } from "./au
 import { HUB_PATH, readStore, savePrivate } from "./store.ts";
 import { History, SAMPLE_INTERVAL_MS } from "./history.ts";
 import { loadMachines, reason, updateMachine } from "./machines.ts";
-import { listThemes, staticFile } from "./static.ts";
+import { listThemes, resolveTheme, staticFile } from "./static.ts";
 import { summarizeMachine } from "./summary.ts";
 import { MachineConnection, type MachineConfig } from "./t3/connection.ts";
 
@@ -122,13 +122,23 @@ export async function startHub(options: Options): Promise<Hub> {
       response.writeHead(status, { "content-type": "application/json" }).end(JSON.stringify(data));
     }
     try {
-      const path = new URL(request.url ?? "/", "http://hub").pathname;
+      const url = new URL(request.url ?? "/", "http://hub");
+      const path = url.pathname;
       if (request.method === "POST") {
         const body = await readPost(request);
         if (path.startsWith("/api/manage/")) return json(await manage(request, path, body));
         return json(await auth.post(path, request, response, body));
       }
       if (request.method !== "GET") throw new HttpError(405, "Method not allowed.");
+      const id = url.searchParams.get("theme");
+      if (path === "/" && id) {
+        const theme = await resolveTheme(id, options.builtInOnly);
+        if (theme !== id) {
+          url.searchParams.set("theme", theme);
+          response.writeHead(302, { location: "/" + url.search }).end();
+          return;
+        }
+      }
       if (path === "/api/link/status") return json(auth.status(request));
       if (path === "/manage.html" && !owner(request, readStore(storePath))) {
         response.writeHead(303, { location: "/link.html?manage" }).end();
@@ -142,9 +152,9 @@ export async function startHub(options: Options): Promise<Hub> {
             id: config.id, name: config.name ?? "", label: connection.state.label, url: config.url,
             phase: connection.state.phase, reason: reason(connection.state.phase),
           })),
-          displays: store.displays.map(({ id, name, lastSeen, theme, primary }) => ({
-            id, name, lastSeen, theme: theme ?? "default", primary: primary ?? "",
-          })),
+          displays: await Promise.all(store.displays.map(async ({ id, name, lastSeen, theme, primary }) => ({
+            id, name, lastSeen, theme: await resolveTheme(theme), primary: primary ?? "",
+          }))),
           themes: (await listThemes()).map(t => ({ id: t.id, thumbnail: t.thumbnail })),
         });
       }
@@ -159,7 +169,7 @@ export async function startHub(options: Options): Promise<Hub> {
         }
         return json({
           generatedAt: now,
-          display: screen ? { theme: screen.theme ?? "default", primary: screen.primary ?? "" } : null,
+          display: screen ? { theme: await resolveTheme(screen.theme), primary: screen.primary ?? "" } : null,
           machines: fleet.map(({ connection, history }) => ({
             ...summarizeMachine(connection.state, now),
             history: history.series,

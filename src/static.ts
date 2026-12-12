@@ -18,10 +18,16 @@ export interface StaticFile {
 
 const PAGE_FILES: Readonly<Record<string, readonly [file: string, type: string]>> = {
   "/": ["index.html", "text/html; charset=utf-8"],
+  "/manifest.webmanifest": ["manifest.webmanifest", "application/manifest+json"],
+  "/icon-180.png": ["icon-180.png", "image/png"],
+  "/icon-192.png": ["icon-192.png", "image/png"],
+  "/icon-512.png": ["icon-512.png", "image/png"],
+  "/install.js": ["install.js", "text/javascript; charset=utf-8"],
   "/wall.css": ["wall.css", "text/css; charset=utf-8"],
   "/manage.html": ["manage.html", "text/html; charset=utf-8"],
   "/manage.js": ["manage.js", "text/javascript; charset=utf-8"],
   "/manage.css": ["manage.css", "text/css; charset=utf-8"],
+  "/themes/README.md": ["../themes/README.md", "text/plain; charset=utf-8"],
   "/link.html": ["link.html", "text/html; charset=utf-8"],
   "/link.js": ["link.js", "text/javascript; charset=utf-8"],
   "/account.css": ["account.css", "text/css; charset=utf-8"],
@@ -35,6 +41,19 @@ const PAGE_FILES: Readonly<Record<string, readonly [file: string, type: string]>
 const THEME_FILE = /^\/themes\/([a-z0-9-]+)\/(theme\.css|theme\.js|thumb\.png|fonts\/[a-z0-9-]+\.woff2)$/;
 const BUILT_IN_THEMES = packagePath("themes");
 const THEME_ROOTS = [USER_THEMES, BUILT_IN_THEMES];
+const RETIRED = new Map([
+  ["graphite", "default"],
+  ["studio", "default"],
+  ["terminal-neon", "terminal"],
+]);
+
+/** Keep saved displays and bookmarks working, without taking names away from drop-ins. */
+export async function resolveTheme(id = "default", builtInOnly = false): Promise<string> {
+  const replacement = RETIRED.get(id);
+  if (!replacement) return id;
+  if (!builtInOnly && await stat(join(USER_THEMES, id, "theme.css")).catch(() => null)) return id;
+  return replacement;
+}
 
 const read = (path: string) => readFile(path).catch(() => null);
 
@@ -81,5 +100,6 @@ export async function listThemes(builtInOnly = false): Promise<Array<{ id: strin
       themes.set(entry.name, { id: entry.name, folder, builtIn: root === BUILT_IN_THEMES, thumbnail });
     }
   }
-  return [...themes.values()].sort((a, b) => a.id.localeCompare(b.id));
+  return [...themes.values()].sort((a, b) =>
+    Number(a.id === "pspsps") - Number(b.id === "pspsps") || a.id.localeCompare(b.id));
 }

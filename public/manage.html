@@ -13,22 +13,29 @@
     <header><a class="brand" href="/">Fleetboard</a><button id="logout" class="plain">Sign out</button></header>
     <div id="overview">
       <h1>Manage fleet</h1>
+      <div class="wall-actions">
+        <a id="wall" class="button" href="/">Open wall</a>
+        <button id="copy-wall" type="button">Copy URL</button>
+      </div>
+      <label id="manual-copy" hidden>Copy the wall URL manually<input readonly></label>
       <section>
         <div class="heading"><h2>Machines</h2><button id="add">Add machine</button></div>
         <div id="machines"></div>
       </section>
       <section>
-        <div class="heading"><h2>Displays</h2><a href="/link.html">Link display</a></div>
+        <div class="heading"><h2>Displays</h2><a href="/link.html">Link TV</a></div>
         <div id="displays"></div>
       </section>
-      <a href="/">Open wall</a>
     </div>
     <form id="machine" hidden>
       <h1>Add machine</h1>
-      <label>T3 Code address<input name="url" type="url" required autocomplete="off" placeholder="http://machine.local:3773"></label>
+      <div class="endpoint">
+        <label>T3 Code address<input name="url" inputmode="url" required autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="machine.local"></label>
+        <label id="port-field">Port<input id="port" inputmode="numeric" autocomplete="off" placeholder="e.g. 3773"></label>
+      </div>
       <label>Machine name <span>(optional)</span><input name="name" maxlength="80" placeholder="Use the machine’s own name"></label>
       <label><span id="token-label">Read token</span><input type="password" autocomplete="off" name="token" maxlength="8192" placeholder="Paste a read-only token"></label>
-      <details>
+      <details open>
         <summary>Where do I get a token?</summary>
         <p>Run this on the T3 Code machine, then paste the result here. You can revoke it under Sharing &amp; access in T3 Code settings.</p>
         <code>t3 auth session issue --scope orchestration:read --ttl 365d --label fleetboard --token-only</code>
@@ -41,6 +48,14 @@
       <label>Display name<input name="name" required maxlength="80"></label>
       <label>Main machine<select name="primary"></select></label>
       <fieldset><legend>Theme</legend><div id="themes"></div></fieldset>
+      <img id="theme-preview" alt="" hidden>
+      <details id="theme-help">
+        <summary>How to create a new theme</summary>
+        <p>On the computer running Fleetboard, create a folder under <code>~/.fleetboard/themes/</code> and add a <code>theme.css</code> file. Refresh this page and reopen the display to choose your theme.</p>
+        <p>Run <code>fleetboard themes</code> to check the folder location, or read the <a id="theme-guide" href="/themes/README.md" target="_blank" rel="noopener">theme guide</a>.</p>
+        <div class="heading"><strong>Example prompt</strong><button type="button" id="copy-prompt">Copy prompt</button></div>
+        <p id="theme-prompt">Create a [Star Trek LCARS style theme] for Fleetboard. Read <span id="guide-url"></span> first. In the themes folder shown by fleetboard themes, create lcars/theme.css and a 480 × 270 lcars/thumb.png. Use curved amber and lavender bands on black. Keep alerts readable across the room and check all seven layouts with fleetboard shot lcars.</p>
+      </details>
       <footer><button type="button" class="cancel">Cancel</button><button type="submit">Save changes</button></footer>
       <button type="button" class="danger">Unlink display</button>
     </form>

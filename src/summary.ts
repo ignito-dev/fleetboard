@@ -8,6 +8,7 @@ import {
   isListed,
   isSettled,
   isSnoozed,
+  latestRunCompletedAt,
   needsAttention,
   pendingRequestOf,
   type ChildRequest,
@@ -17,6 +18,8 @@ import type { HostResources, ThreadShell } from "./t3/wire.ts";
 
 // Decimal gigabytes, matching the figures T3 Code itself reports.
 const GB = 1e9;
+// Enough to fill a single-machine wall without sending an entire project's history.
+const MAX_COMPLETIONS = 16;
 const WORKING: ReadonlySet<ThreadStatus> = new Set(["preparing", "working", "waiting"]);
 
 export interface ThreadSummary {
@@ -60,6 +63,7 @@ export interface MachineSummary {
   readonly load: LoadSummary | null;
   readonly counts: { readonly attention: number; readonly working: number; readonly unread: number };
   readonly threads: ReadonlyArray<ThreadSummary>;
+  readonly completed: ReadonlyArray<{ title: string; project: string | null; since: string }>;
 }
 
 const round1 = (value: number) => Math.round(value * 10) / 10;
@@ -115,24 +119,32 @@ const rank = (thread: ThreadSummary) => (thread.attention ? 0 : WORKING.has(thre
 export function summarizeMachine(machine: MachineState, now: number): MachineSummary {
   const requests = childRequests(machine.threads.values());
   const threads: ThreadSummary[] = [];
+  const completed: { thread: ThreadShell; since: string; time: number }[] = [];
 
   for (const thread of machine.threads.values()) {
     if (!isListed(thread)) continue;
     const status = deriveStatus(thread, requests.get(thread.id) ?? null);
     // T3 Code files a settled or snoozed thread away, so its old failure or unread result is
     // not a standing call for attention. A request for the user still shows.
-    const putAway = isSettled(thread) || isSnoozed(thread, now);
-    const stale = putAway && (status === "failed" || status === "limited");
-    const attention = needsAttention(status) && !stale;
-    const unread = status === "ready" && hasUnseenCompletion(thread) && !putAway;
-    if (!attention && !unread && !WORKING.has(status)) continue;
+    const snoozed = isSnoozed(thread, now);
+    const putAway = isSettled(thread) || snoozed;
+    if (putAway && (status === "failed" || status === "limited")) continue;
+    if (status === "ready" && (snoozed || thread.status !== "completed")) continue;
+    const unread = status === "ready" && !putAway && hasUnseenCompletion(thread);
+    if (status === "ready" && !unread) {
+      const ended = latestRunCompletedAt(thread);
+      if (!ended) continue;
+      const time = Date.parse(ended);
+      if (Number.isFinite(time)) completed.push({ thread, since: ended, time });
+      continue;
+    }
 
     threads.push({
       id: thread.id,
       title: thread.title,
       project: machine.projects.get(thread.projectId)?.title ?? null,
       status,
-      attention,
+      attention: needsAttention(status),
       unread,
       provider: thread.providerInstanceId,
       model: thread.modelSelection?.model ?? null,
@@ -162,5 +174,10 @@ export function summarizeMachine(machine: MachineState, now: number): MachineSum
       unread: threads.filter((thread) => thread.unread).length,
     },
     threads,
+    completed: completed.sort((a, b) => b.time - a.time).slice(0, MAX_COMPLETIONS).map(({ thread, since }) => ({
+      title: thread.title,
+      project: machine.projects.get(thread.projectId)?.title ?? null,
+      since,
+    })),
   };
 }

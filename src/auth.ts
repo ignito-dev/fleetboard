@@ -8,6 +8,7 @@ const random = () => randomBytes(32).toString("base64url");
 const digest = (value: string) => createHash("sha256").update(value).digest("hex");
 const minute = 60_000;
 const ownerAge = 30 * 86400;
+const displayAge = 400 * 86400;
 const alphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 const code = () => Array.from({ length: 8 }, () => alphabet[randomInt(alphabet.length)]).join("");
 
@@ -93,7 +94,8 @@ export function createAuth(path = HUB_PATH) {
 
   async function post(route: string, req: IncomingMessage, res: ServerResponse, body: Record<string, unknown>) {
     let store = readStore(path);
-    if (route === "/api/session" || route === "/api/setup") {
+    if (route === "/api/session" || route === "/api/setup" || route === "/api/link/password") {
+      const displayName = route === "/api/link/password" ? field(body, "name") : null;
       const reset = limit(req, "password");
       if (route === "/api/setup") {
         if (!setup || store.password || body.code !== setup) throw new HttpError(403, "Check the setup code in the hub terminal.");
@@ -112,6 +114,14 @@ export function createAuth(path = HUB_PATH) {
         if (saved !== store.password) throw new HttpError(401, "Password changed. Sign in again.");
       }
       reset();
+      if (displayName !== null) {
+        if (display(req, store)) return {};
+        // Retire any TV code this browser requested before switching to direct sign-in.
+        const oldHash = cookie(req, "fb_display");
+        for (const [id, p] of pending) if (p.hash === oldHash) pending.delete(id);
+        link(store, issue(res, "fb_display", displayAge), displayName);
+        return {};
+      }
       store.sessions = store.sessions.filter(s => s.expires > Date.now()).slice(-31);
       store.sessions.push({ hash: issue(res, "fb_owner", ownerAge), expires: Date.now() + ownerAge * 1000 });
       savePrivate(path, store);
@@ -137,7 +147,7 @@ export function createAuth(path = HUB_PATH) {
       let id = code();
       while (pending.has(id)) id = code();
       const expires = Date.now() + 10 * minute;
-      pending.set(id, { hash: issue(res, "fb_display", 400 * 86400), expires });
+      pending.set(id, { hash: issue(res, "fb_display", displayAge), expires });
       return { code: id, expires };
     }
     if (route === "/api/link/approve") {
@@ -154,10 +164,10 @@ export function createAuth(path = HUB_PATH) {
     if (route === "/api/link/redeem") {
       limit(req, "shortcut");
       if (!shortcut || Date.now() >= expires || body.token !== shortcut) {
-        throw new HttpError(400, "Link expired or already used. Link this screen from your phone.");
+        throw new HttpError(400, "This one-time link has expired or already been used.");
       }
       shortcut = null;
-      if (!display(req, store)) link(store, issue(res, "fb_display", 400 * 86400), "Local display");
+      if (!display(req, store)) link(store, issue(res, "fb_display", displayAge), "Local display");
       return {};
     }
     throw new HttpError(404, "Unknown route.");

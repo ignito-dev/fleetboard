@@ -19,11 +19,59 @@ function node(tag, text, className) {
 }
 
 function show(section) {
+  hidePreview();
   for (const view of [overview, machine, display]) view.hidden = view !== section;
+  $("#manual-copy").hidden = true;
   error.textContent = notice.textContent = "";
   machine.reset();
   window.scrollTo(0, 0);
 }
+
+function notify(message) {
+  notice.textContent = message;
+  clearTimeout(dismissId);
+  dismissId = setTimeout(() => notice.textContent = "", 3200);
+}
+
+async function copyText(text, select) {
+  notice.textContent = "";
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    // LAN hubs served over HTTP may only support copying selected text.
+    select();
+    try {
+      return document.execCommand("copy");
+    } catch {
+      return false;
+    }
+  }
+}
+
+$("#copy-wall").onclick = async () => {
+  const url = $("#wall").href;
+  const manual = $("#manual-copy");
+  const copied = await copyText(url, () => {
+    const input = manual.querySelector("input");
+    input.value = url;
+    manual.hidden = false;
+    input.focus();
+    input.select();
+  });
+  if (!copied) return;
+  manual.hidden = true;
+  $("#copy-wall").focus();
+  notify("Wall URL copied");
+};
+
+$("#guide-url").textContent = $("#theme-guide").href;
+$("#copy-prompt").onclick = async () => {
+  const prompt = $("#theme-prompt");
+  const copied = await copyText(prompt.textContent, () => getSelection().selectAllChildren(prompt));
+  if (copied) getSelection().removeAllRanges();
+  notify(copied ? "Prompt copied" : "Copy the selected prompt manually");
+};
 
 function preview(id) {
   const image = node("img");
@@ -60,7 +108,7 @@ function render() {
     if (data.themes.find(t => t.id === item.theme)?.thumbnail) button.prepend(preview(item.theme));
     return button;
   });
-  if (!displays.length) displays.push(node("p", "Open Fleetboard on a TV or tablet, then scan its QR code with your phone."));
+  if (!displays.length) displays.push(node("p", "Open the wall on a phone, tablet or computer and sign in. For a TV, scan the QR code shown by the TV app."));
   $("#displays").replaceChildren(...displays);
 }
 
@@ -88,19 +136,87 @@ async function refresh() {
   }
 }
 
+const address = machine.elements.url;
+const port = $("#port");
+
+function splitAddress() {
+  const value = address.value.trim();
+  let url;
+  try {
+    url = new URL(value.includes("://") ? value : "http://" + value);
+  } catch {}
+  if (!url || !["http:", "https:"].includes(url.protocol) || url.username || url.password || url.search || url.hash) {
+    address.setCustomValidity("Enter a hostname, IP address or HTTP or HTTPS URL.");
+    return;
+  }
+
+  // URL.port drops explicit :80 and :443. Keep those choices when splitting a pasted URL.
+  const parts = value.match(/^((?:https?:\/\/)?[^/?#]+?):(\d+)(\/.*)?$/i);
+  if (parts) {
+    address.value = parts[1] + (parts[3] ?? "");
+    port.value = parts[2];
+    port.setCustomValidity("");
+  }
+  return url;
+}
+
+address.oninput = event => {
+  address.setCustomValidity("");
+  if (event.inputType === "insertFromPaste") splitAddress();
+};
+address.onchange = splitAddress;
+port.oninput = () => port.setCustomValidity("");
+
 function editMachine(item) {
   show(machine);
   machine.dataset.id = item?.id ?? "";
   machine.querySelector("h1").textContent = item ? "Edit machine" : "Add machine";
-  machine.elements.url.value = item?.url ?? "";
-  machine.elements.url.readOnly = !!item;
+  address.value = item?.url ?? "";
+  address.readOnly = !!item;
+  address.setCustomValidity("");
+  port.setCustomValidity("");
+  $("#port-field").hidden = !!item;
   machine.elements.name.value = item?.name ?? "";
   machine.elements.token.required = !item;
   $("#token-label").textContent = item ? "Replace token (optional)" : "Read token";
-  machine.querySelector("details").open = false;
+  machine.querySelector("details").open = true;
   machine.querySelector("[type=submit]").textContent = item ? "Save changes" : "Add machine";
   machine.querySelector(".danger").hidden = !item;
 }
+
+const popup = $("#theme-preview");
+const desktop = matchMedia("(min-width: 800px) and (hover: hover) and (pointer: fine)");
+let previewTimer;
+
+function hidePreview() {
+  clearTimeout(previewTimer);
+  popup.hidden = true;
+}
+
+function showPreview(label, image) {
+  hidePreview();
+  if (!desktop.matches || !image.naturalWidth) return;
+  previewTimer = setTimeout(() => {
+    const tile = label.getBoundingClientRect();
+    const grid = $("#themes").getBoundingClientRect();
+    const viewport = document.documentElement.clientWidth;
+    const right = viewport - tile.right;
+    const gap = 16;
+    const width = Math.min(480, Math.max(tile.left, right) - 2 * gap, (innerHeight - 2 * gap) * 16 / 9);
+    const height = width * 9 / 16;
+    const left = right >= tile.left
+      ? Math.min(grid.right + gap, viewport - gap - width)
+      : Math.max(gap, grid.left - gap - width);
+    const top = Math.max(gap, Math.min(tile.top + (tile.height - height) / 2, innerHeight - height - gap));
+    popup.src = image.src;
+    Object.assign(popup.style, { width: width + "px", height: height + "px", left: left + "px", top: top + "px" });
+    popup.hidden = false;
+  }, 180);
+}
+
+addEventListener("scroll", hidePreview);
+addEventListener("resize", hidePreview);
+addEventListener("keydown", event => { if (event.key === "Escape") hidePreview(); });
 
 function editDisplay(item) {
   show(display);
@@ -121,7 +237,13 @@ function editDisplay(item) {
       $("#themes .selected")?.classList.remove("selected");
       label.className = "selected";
     };
-    if (theme.thumbnail) label.append(preview(theme.id));
+    if (theme.thumbnail) {
+      const image = preview(theme.id);
+      label.append(image);
+      label.onmouseenter = () => showPreview(label, image);
+      radio.onfocus = () => { if (radio.matches(":focus-visible")) showPreview(label, image); };
+      label.onmouseleave = label.onpointerdown = radio.onblur = hidePreview;
+    }
     label.append(radio, theme.id);
     return label;
   });
@@ -132,6 +254,16 @@ async function save(form, action) {
   const id = form.dataset.id;
   const destructive = action === "remove" || action === "unlink";
   const payload = destructive ? { id } : { ...Object.fromEntries(new FormData(form)), id };
+  if (form === machine && action === "add") {
+    const url = splitAddress();
+    const number = port.value.trim();
+    if (number && (!/^\d{1,5}$/.test(number) || +number < 1 || +number > 65535)) {
+      port.setCustomValidity("Enter a port from 1 to 65535.");
+    }
+    if (!form.reportValidity() || !url) return;
+    url.port = number;
+    payload.url = url.href;
+  }
   const submit = form.querySelector("[type=submit]");
   const original = submit.textContent;
   for (const button of form.querySelectorAll("button")) button.disabled = true;
@@ -141,9 +273,7 @@ async function save(form, action) {
     await api("manage/" + form.id + "s/" + action, payload);
     show(overview);
     await refresh();
-    notice.textContent = { add: "Machine added", remove: "Machine removed", edit: "Changes saved", unlink: "Display unlinked" }[action];
-    clearTimeout(dismissId);
-    dismissId = setTimeout(() => notice.textContent = "", 3200);
+    notify({ add: "Machine added", remove: "Machine removed", edit: "Changes saved", unlink: "Display unlinked" }[action]);
   } catch (err) {
     report(err);
   } finally {
@@ -160,7 +290,7 @@ for (const form of [machine, display]) {
   form.querySelector(".cancel").onclick = () => { show(overview); refresh(); };
   form.querySelector(".danger").onclick = () => {
     if (form === machine && confirm("Remove this machine from every display?")) save(form, "remove");
-    if (form === display && confirm("Unlink this display and return it to the QR code?")) save(form, "unlink");
+    if (form === display && confirm("Unlink this display? It will need to be linked again to show the wall.")) save(form, "unlink");
   };
 }
 $("#add").onclick = () => editMachine();

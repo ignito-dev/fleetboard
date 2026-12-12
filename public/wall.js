@@ -3,13 +3,15 @@
 // and `?demo=7` shows that many.
 
 import { api } from "/api.js";
-import { planLayout } from "/layout.js";
+import { offerInstall } from "/install.js";
+import { planLayout, threadPage } from "/layout.js";
 
 const POLL_MS = 5000;
 const FETCH_TIMEOUT_MS = 4000;
 const SVG_NS = "http://www.w3.org/2000/svg";
 const query = new URLSearchParams(location.search);
 const demo = query.has("demo");
+const tv = query.has("tv");
 
 /** A display setting: `?name=value` sets it and this device remembers it; `?name=` clears it. */
 function setting(name) {
@@ -220,10 +222,11 @@ function tiles(machine) {
 
 // ---- Threads ----
 
-function threadRow(thread, now) {
-  const state = thread.unread ? STATES.ready : (STATES[thread.status] ?? STATES.working);
+function threadRow(thread, now, completed = false) {
+  const state = completed ? { label: "Done", tone: "muted" } : (STATES[thread.status] ?? STATES.working);
   const row = el("li", "thread");
   row.dataset.tone = state.tone;
+  if (completed) row.dataset.completed = "";
 
   const label = el("div", "state");
   const dot = el("span", "dot");
@@ -241,18 +244,32 @@ function threadRow(thread, now) {
   return row;
 }
 
-/** Drops rows from the end until the list fits, and says how many were dropped. */
-function fitThreads(list, threads) {
-  const rows = [...list.querySelectorAll(".thread")];
-  const more = el("li", "more");
-  let hidden = 0;
-  while (list.scrollHeight > list.clientHeight + 1 && rows.length > 0) {
-    rows.pop().remove();
-    hidden += 1;
-    const waiting = threads.slice(rows.length).filter((thread) => thread.attention).length;
-    const count = rows.length > 0 ? `+${hidden} more` : `${hidden} ${plural(hidden, "thread", "threads")}`;
-    more.textContent = waiting > 0 ? `${count}, ${waiting} needing attention` : count;
-    if (!more.isConnected) list.append(more);
+/** Measure whole rows in the current theme. A page label only uses leftover space. */
+function fitThreads(list, attention, previous, now) {
+  if (stacked.matches || !list.clientHeight || list.scrollHeight <= list.clientHeight + 1) return null;
+  const rows = [...list.children];
+  const bottom = list.getBoundingClientRect().bottom - parseFloat(getComputedStyle(list).paddingBottom);
+  const overflow = rows.findIndex(row => row.getBoundingClientRect().bottom > bottom + 0.5);
+  if (overflow < 0) return null;
+  const { visible, pages, page, nextAt } = threadPage(rows, attention, Math.max(1, overflow), previous, now);
+  const marker = el("li", "more", `Page ${page + 1} of ${pages}`);
+  list.replaceChildren(...visible, marker);
+  if (list.scrollHeight > list.clientHeight + 1) marker.remove();
+  return { page, nextAt };
+}
+
+/** The first row measures the theme's spacing. Only build as many more as can fit. */
+function fillCompleted(list, completed, now) {
+  const first = threadRow(completed[0], now, true);
+  list.append(first);
+  const { bottom, height } = first.getBoundingClientRect();
+  const space = list.getBoundingClientRect().bottom - parseFloat(getComputedStyle(list).paddingBottom) - bottom;
+  if (!height || space < 0) return first.remove();
+  const count = Math.min(completed.length, 1 + Math.floor(space / height));
+  for (let i = 1; i < count; i++) list.append(threadRow(completed[i], now, true));
+  // Some themes skip the first row's border, so later rows can be slightly taller.
+  while (list.lastElementChild !== first && list.scrollHeight > list.clientHeight + 1) {
+    list.lastElementChild.remove();
   }
 }
 
@@ -275,7 +292,7 @@ function chip(count, label, tone) {
   return node;
 }
 
-function card(machine, now, place) {
+function card(machine, now, place, completed) {
   const node = el("section", "card");
   node.style.gridColumn = place.column;
   node.style.gridRow = place.row;
@@ -325,7 +342,7 @@ function card(machine, now, place) {
   if (!live && machine.error && machine.threads.length === 0) {
     body = el("div", "note", machine.error);
     if (blocked) body.dataset.tone = "error";
-  } else if (machine.threads.length === 0) {
+  } else if (!list.childElementCount && !completed.length) {
     body = el("div", "note", live ? "All quiet. Nothing running or waiting." : "");
   }
 
@@ -385,7 +402,7 @@ function summary(state, hubDownSince) {
 
 const drawn = new Map();
 
-function render(state, hubDownSince) {
+function render(state, hubDownSince, now = performance.now()) {
   summary(state, hubDownSince);
   if (!state) return;
 
@@ -417,17 +434,22 @@ function render(state, hubDownSince) {
     const place = plan.cards[index];
     const key = `${JSON.stringify(machine)}|${minute}|${size}|${JSON.stringify(place)}`;
     const previous = drawn.get(machine.id);
-    if (previous?.key === key && previous.node.isConnected) return;
-    const node = card(machine, state.generatedAt, place);
+    if (previous?.key === key && previous.node.isConnected && (!previous.rotation || now < previous.rotation.nextAt)) return;
+    const completed = !stacked.matches && machine.phase === "online" ? machine.completed ?? [] : [];
+    const node = card(machine, state.generatedAt, place, completed);
     if (previous?.node.isConnected) previous.node.replaceWith(node);
     else root.insertBefore(node, root.children[index] ?? null);
-    drawn.set(machine.id, { key, node });
-    fresh.push([node, machine]);
+    const entry = { key, node, rotation: previous?.rotation };
+    drawn.set(machine.id, entry);
+    fresh.push([entry, machine, completed]);
   });
   // Fit the lists only once every card is in place: a card's height depends on the others.
-  for (const [node, machine] of fresh) {
-    const list = node.querySelector(".threads");
-    if (list) fitThreads(list, machine.threads);
+  for (const [entry, machine, completed] of fresh) {
+    const list = entry.node.querySelector(".threads");
+    entry.rotation = list ? fitThreads(list, machine.counts.attention, entry.rotation, now) : null;
+    if (list && completed.length && !entry.rotation) {
+      fillCompleted(list, completed, state.generatedAt);
+    }
   }
   for (const [id, entry] of drawn) {
     if (seen.has(id)) continue;
@@ -457,9 +479,45 @@ function stylesheet(url) {
   });
 }
 
-async function pair(message) {
+async function linkDisplay(message = "") {
   await stylesheet("/account.css");
-  document.body.className = "pair";
+  document.getElementById("summary").remove();
+  if (tv) return pairTV(message);
+
+  document.documentElement.classList.add("wall-signin");
+  const main = document.getElementById("display-signin").content.firstElementChild.cloneNode(true);
+  const form = main.querySelector("form");
+  const button = form.querySelector("button");
+  const error = main.querySelector("[role=alert]");
+  error.textContent = message;
+  document.getElementById("machines").replaceWith(main);
+  form.onsubmit = async event => {
+    event.preventDefault();
+    button.disabled = true;
+    error.textContent = "";
+    try {
+      await api("link/password", Object.fromEntries(new FormData(form)));
+      form.reset();
+      location.reload();
+    } catch (err) {
+      error.textContent = err.status ? err.message : "Cannot reach the hub. Check your connection.";
+      button.disabled = false;
+      if (err.status === 401) form.elements.password.select();
+    }
+  };
+  const status = await api("link/status").catch(() => null);
+  if (status?.owner || status?.linked) return location.reload();
+  if (status?.setup) {
+    main.querySelector("h1").textContent = "Set up Fleetboard";
+    form.replaceWith(el("p", "", "Use the setup code from the hub terminal to create your owner password first."));
+    const setup = main.querySelector("a");
+    setup.className = "button";
+    setup.textContent = "Set up Fleetboard";
+  }
+}
+
+function pairTV(message) {
+  document.body.classList.add("pair");
   const main = el("main");
   const info = el("div");
   const address = el("a", "", location.host + "/link.html");
@@ -473,7 +531,7 @@ async function pair(message) {
     el("p", "", "Scan with your phone on the same network. Or open this address and enter the code."),
     address, el("p"), text, note);
   main.append(info, qr);
-  document.body.replaceChildren(main);
+  document.getElementById("machines").replaceWith(main);
   let active = false;
   async function check() {
     try {
@@ -514,7 +572,7 @@ async function tick() {
     if (error.status === 401) {
       // A theme can own the entire screen. Discard it and all its state on revocation.
       if (started) return location.reload();
-      return pair();
+      return linkDisplay();
     }
     hubDownSince ??= Date.now();
   }
@@ -542,13 +600,19 @@ async function tick() {
 }
 
 async function start() {
+  if (!demo && !tv) offerInstall(() => {
+    if (!started) return;
+    drawn.clear();
+    document.getElementById("machines").replaceChildren();
+    render(latest, hubDownSince);
+  });
   if (!demo && location.hash.startsWith("#link=")) {
     const token = location.hash.slice(6);
     history.replaceState(null, "", location.pathname + location.search);
     try {
       await api("link/redeem", { token });
     } catch (error) {
-      return pair(error.message);
+      return linkDisplay(error.message);
     }
   }
   tick();

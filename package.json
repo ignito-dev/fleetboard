@@ -11,6 +11,8 @@
     "public/*.html",
     "public/*.css",
     "public/*.js",
+    "public/manifest.webmanifest",
+    "public/icon-*.png",
     "public/vendor/qr.js",
     "public/vendor/qr.LICENSE",
     "themes/README.md",

@@ -176,11 +176,12 @@ body
           div.volumes > div[.fullest] > div.volume-top + div.meter[data-tone] > i
       ul.threads
         li.thread [data-tone=warning|error|success|info|muted]
+          [data-completed]                            optional history row, only in spare space
           div.state > span.dot[data-tone] + span     "Approval", "Working", "Failed" …
           div.title
           div.meta                                   project · model · branch, or the error
           div.age
-        li.more                                      "+4 more"
+        li.more                                      "Page 1 of 3" if space allows
       div.note                              instead of the list when there are no threads
 ```
 
@@ -195,8 +196,8 @@ The rules are at the end of `wall.css`.
 - `data-w="compact"` (a quarter of the width): the four figures on one line and the
   threads, nothing else.
 
-`wall.js` also drops thread rows from the end until the list fits, and says how many. It
-measures the card to do so, so a theme that makes rows taller simply shows fewer.
+`wall.js` measures how many whole thread rows fit and cycles through the rest every
+ten seconds. Keep rows a consistent height and the elapsed time as large as the title.
 
 ## Fonts
 

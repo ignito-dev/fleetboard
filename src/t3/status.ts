@@ -56,7 +56,7 @@ function runtimeStatus(thread: ThreadShell): ThreadShell["status"] | null {
   return parkAtIdle ? "idle" : (thread.activityRunStatus ?? thread.status);
 }
 
-function latestRunCompletedAt(thread: ThreadShell): string | null {
+export function latestRunCompletedAt(thread: ThreadShell): string | null {
   if (thread.latestRunId === null) return null;
   if (thread.latestRunCompletedAt !== undefined) return thread.latestRunCompletedAt;
   const settled =

@@ -4,10 +4,57 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Fleetboard</title>
+    <meta name="theme-color" content="#0a0a0b">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="apple-touch-icon" sizes="180x180" href="/icon-180.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
     <link rel="stylesheet" href="/wall.css">
     <link rel="stylesheet" href="/themes/default/theme.css">
   </head>
   <body>
+    <aside id="install" hidden>
+      <button id="install-action" type="button">
+        <img src="/icon-192.png" alt="" width="32" height="32">
+        <span>Install as web app</span>
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>
+        </svg>
+      </button>
+      <button id="install-dismiss" type="button" aria-label="Dismiss install banner">×</button>
+    </aside>
+    <dialog id="install-help" aria-labelledby="install-title">
+      <h2 id="install-title">Add Fleetboard to your Home Screen</h2>
+      <ol id="install-apple" hidden>
+        <li>In Safari, tap <b>Share</b>
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 15V2m-4 4 4-4 4 4M7 9H4v13h16V9h-3"/>
+          </svg>. You may need to open the page menu first.</li>
+        <li>Choose <b>Add to Home Screen</b>. If it’s hidden, tap <b>View More</b> or <b>Edit Actions</b>.</li>
+        <li>Turn on <b>Open as Web App</b> if shown, then tap <b>Add</b>.</li>
+      </ol>
+      <ol id="install-android" hidden>
+        <li>Open your browser’s menu <b>⋮</b> and choose <b>Add to Home screen</b> or <b>Install and create shortcut</b>.</li>
+        <li>Choose <b>Install</b> if available, or <b>Create shortcut</b>, then confirm.</li>
+      </ol>
+      <p id="install-http" hidden>On this HTTP address, Chrome may only offer a shortcut that opens in the browser.</p>
+      <form method="dialog"><button>Got it</button></form>
+    </dialog>
+    <template id="display-signin">
+      <main class="account">
+        <span class="brand">Fleetboard</span>
+        <h1>Open the wall</h1>
+        <form method="post">
+          <p>Sign in once to link this browser as a read-only display.</p>
+          <label>Display name<input name="name" required maxlength="80" autocomplete="off" placeholder="Kitchen iPad"></label>
+          <label>Owner password<input type="password" name="password" required maxlength="256" autocomplete="current-password"></label>
+          <button>Link and open wall</button>
+        </form>
+        <p role="alert"></p>
+        <a href="/manage.html">Manage fleet</a>
+      </main>
+    </template>
     <header id="summary"></header>
     <main id="machines"></main>
     <script type="module" src="/wall.js"></script>

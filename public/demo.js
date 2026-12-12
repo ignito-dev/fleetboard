@@ -56,6 +56,11 @@ function thread(now, id, title, status, minutes, extra = {}) {
   };
 }
 
+function recent(now, project, titles) {
+  const minutes = [12, 28, 43, 65, 96, 135];
+  return titles.map((title, i) => ({ title, project, since: ago(now, minutes[i]) }));
+}
+
 function machine(now, id, name, phase, load, threads, series, extra = {}) {
   const last = (key) => series[key].findLast((value) => value != null);
   return {
@@ -77,6 +82,7 @@ function machine(now, id, name, phase, load, threads, series, extra = {}) {
       unread: threads.filter((entry) => entry.unread).length,
     },
     threads,
+    completed: [],
     history: series,
     ...extra,
   };
@@ -120,6 +126,10 @@ function baseMachines(now) {
         thread(now, "email-templates", "Port order emails to the new template system", "preparing", 1),
       ],
       history(now, 11, { cpu: 82, memory: 79, working: 5 }),
+      { completed: recent(now, "storefront", [
+        "Fix keyboard navigation in search", "Reduce checkout latency", "Refresh staging fixtures",
+        "Add retry tests", "Review translations", "Repair product image links",
+      ]) },
     ),
     machine(
       now,
@@ -141,6 +151,10 @@ function baseMachines(now) {
         thread(now, "release-notes", "Draft release notes for 4.12", "ready", 3, { project: "mobile", unread: true }),
       ],
       history(now, 23, { cpu: 34, memory: 58, working: 2 }),
+      { completed: recent(now, "mobile", [
+        "Fix the order status widget", "Update the release checklist", "Test offline sign-in",
+        "Refresh app screenshots", "Check notification settings", "Run tablet smoke tests",
+      ]) },
     ),
     machine(
       now,
@@ -161,6 +175,10 @@ function baseMachines(now) {
         thread(now, "feature-store", "Backfill feature store partitions for November", "working", 73, { project: "recs" }),
       ],
       history(now, 37, { cpu: 12, memory: 36, working: 1 }),
+      { completed: recent(now, "recs", [
+        "Rebuild the product index", "Validate training data", "Compare model scores",
+        "Export weekly report", "Update ranking weights", "Run feature checks",
+      ]) },
     ),
     machine(
       now,
