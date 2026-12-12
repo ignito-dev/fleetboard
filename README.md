@@ -1,71 +1,70 @@
 # Fleetboard
 
-A wall display for your [T3 Code](https://github.com/pingdotgg/t3code) machines: what each
-one is doing, which agents need you, and how loaded it is. A small hub connects to the
-machines with read-only tokens and serves the display to any browser: a TV, a tablet, a
-spare monitor.
+Fleetboard shows what your T3 Code agents are doing across machines. Put the wall on a
+TV or spare monitor and manage it from your phone. Each machine shows current threads,
+CPU, memory, worker count and free disk space. The hub only reads from T3 Code.
 
-## Start it
+## Start the hub
 
-It needs Node 24 or newer, and nothing else.
-
-```sh
-npx fleetboard            # once it is published; from a checkout: npm install && npm start
-```
-
-Open the printed network address with `/manage.html` on your phone. On first use, enter
-the setup code from the terminal and choose an owner password. Use `/?demo` to explore
-the display with made-up machines.
+Use a computer that can reach all your T3 Code machines. It needs Node.js 24 or newer.
+With the local 0.1.0 package, run this in the folder containing the tarball.
 
 ```sh
-npx fleetboard add        # add a machine to watch
-npx fleetboard --local    # restrict access to this computer
-npx fleetboard password   # reset the owner password and sign out all owner sessions
-npx fleetboard --help
+npx --package=./fleetboard-0.1.0.tgz fleetboard
 ```
 
-## Add a machine
+Once Fleetboard is published on npm, the same command becomes `npx fleetboard`.
+Keep the terminal open while the wall is running. To try a layout before adding machines,
+open the printed **Preview** link. For three cards, open `/?demo=3`.
 
-Choose **Add machine** on your phone, enter the machine’s T3 Code address and paste
-its read token. Fleetboard checks the connection before saving. The CLI command
-`fleetboard add` does the same. Make the token on the T3 Code machine with
+The hub listens on port 8787 on your network. If the port is taken, append `--port 8788`
+to the command. Append `--local` to limit access to the hub computer. Fleetboard serves
+plain HTTP. Use a trusted network, an encrypted private connection or a TLS reverse proxy
+that preserves the Host header.
 
-```sh
-t3 auth session issue --scope orchestration:read --ttl 365d --label fleetboard --token-only
-```
+## Set up your phone
 
-The token is listed under **Settings → Sharing & access** on that machine and can be revoked
-there. The hub must be able to reach each address, so machines on other hosts need to accept
-LAN or Tailscale connections. The wall updates automatically. Tap a machine on the
-management page to rename it, replace a rejected token or remove it.
+On your phone, use the address marked **from other devices** and add `/manage.html`.
+For example, if the hub is at `http://192.168.1.20:8787`, open
+`http://192.168.1.20:8787/manage.html`. On the hub computer, the printed **Manage**
+link takes you straight there.
 
-Machines are kept in `~/.fleetboard/machines.json`:
+On first use, enter the setup code from the terminal and choose an owner password of at
+least ten characters. Keep the setup code and any one-time links private. To reset the
+password and sign out all owner sessions, run the hub command with `password` appended.
 
-```json
-{
-  "machines": [
-    { "url": "http://mac-mini.local:3773", "token": "<token from that machine>" },
-    { "name": "Dev server", "url": "http://100.64.0.10:3773", "token": "<token from that machine>" }
-  ]
-}
-```
+## Add machines
 
-`name` is optional; the machine's own label is used without it. A read token still covers
-full transcripts on that machine, even though the hub only ever requests and serves
-summaries. Treat the file like a password file; the hub creates it readable by you alone.
+1. Run this command on each T3 Code machine to create a read token.
 
-## Put it on a screen
+   ```sh
+   t3 auth session issue --scope orchestration:read --ttl 365d --label fleetboard --token-only
+   ```
 
-On a TV or tablet, open the hub’s network address in a kiosk browser. Scan the QR code
-on your phone, sign in, check the code matches the display, then name and approve it.
-If the phone uses a different route to the hub, open `/link.html` on the address it can
-reach and type the code. Unused codes expire after ten minutes. A linked display stays
-linked across restarts. Subsequent starts print a single-use link for a local display.
+2. On your phone, choose **Add machine**. Enter the T3 Code server address as seen
+   from the hub and paste the token. Give it a short name if you like.
+3. Tap **Add machine** to check the connection and save it. The wall updates
+   automatically. Tap a machine to rename it, replace a rejected token or remove it.
 
-The hub listens on the network by default and serves plain HTTP. Use a trusted network,
-an encrypted private connection or a TLS reverse proxy that preserves the Host header.
-Keep setup codes and startup links private. Only install themes you trust, as their scripts
-run on the same origin as the owner pages.
+For a machine on another host, use a LAN or Tailscale address that the hub can reach.
+You can also add machines from the terminal by appending `add` to the hub command.
+
+Read tokens can access transcripts even though Fleetboard only requests summaries and
+load data. Keep them private. Revoke a token in T3 Code under **Settings → Sharing &
+access**. The hub stores tokens in `~/.fleetboard/machines.json` and owner and display
+settings in `~/.fleetboard/hub.json`. Running a new version with the same home folder
+keeps these settings.
+
+## Link a screen
+
+1. Open the hub’s network address on the TV or tablet in a full-screen or kiosk browser.
+2. Scan the QR code with your phone. If your phone reaches the hub at a different
+   address, open `/link.html` there and enter the code on the display.
+3. Sign in, check that the code matches, name the display and tap **Link display**.
+   The wall appears automatically. Unused codes expire after ten minutes.
+
+A linked display stays linked across restarts as long as the browser keeps its cookies.
+After setup, the hub also prints a single-use link for a local display when it starts.
 
 A card's border is a quiet green while agents work on that machine. It turns amber and
 breathes slowly when a thread waits on you, and turns red and beats twice when one failed.
@@ -80,7 +79,7 @@ the linked display’s settings while present, so remove them after previewing a
 
 | Setting   | Example                 | Meaning                                          |
 | --------- | ----------------------- | ------------------------------------------------ |
-| `theme`   | `?theme=lamplight`      | A theme by name; leave out for the default       |
+| `theme`   | `?theme=lamplight`      | Preview a theme by name                          |
 | `primary` | `?primary=Dev%20server` | A machine, by name, to show larger than the rest |
 | `demo`    | `?demo=7`               | Made-up machines, that many, in every state      |
 
@@ -105,12 +104,13 @@ smallest cards keep only the four figures and the threads.
 | `lamplight`     | Evening: a serif almanac on plum                                  |
 | `hifi`          | Evening: a 1970s hi-fi receiver                                   |
 | `studio`        | Dark graphite with one recessed bay of readings per card          |
-| `retro-desk`     | A striped desktop with a menu bar and disk icons                                                |
-| `retro-dialup` | A teal desktop with a talking floppy disk and the odd blue screen    |
+| `retro-desk`    | A striped desktop with a menu bar and disk icons                  |
+| `retro-dialup`  | A teal desktop with a talking floppy disk and the odd blue screen |
 | `pspsps`        | A painted scene instead of cards; shows only failures and waiting |
 
 ### Make your own
 
+Only install themes you trust. Their scripts run on the same origin as the owner pages.
 A theme is a folder with a `theme.css` in it. Drop the folder into `~/.fleetboard/themes/`
 and open the display with `?theme=<folder name>`: nothing to register, nothing to restart.
 [themes/README.md](themes/README.md) is the guide, written so that a coding agent can build
@@ -119,26 +119,19 @@ the agent can see its own work.
 
 ## Settings
 
-| Option              | Environment          | Default                       | Meaning                        |
-| ------------------- | -------------------- | ----------------------------- | ------------------------------ |
-| `--port`            | `FLEETBOARD_PORT`    | `8787`                        | Port to listen on              |
-| `--host`, `--local`   | `FLEETBOARD_HOST`    | `0.0.0.0`                     | Interface to listen on         |
-|                     | `FLEETBOARD_HOME`    | `~/.fleetboard`               | Your machine list and themes   |
-|                     | `FLEETBOARD_CONFIG`  | `<home>/machines.json`        | Path to the machine list       |
+| Option              | Environment         | Default                | Meaning                      |
+| ------------------- | ------------------- | ---------------------- | ---------------------------- |
+| `--port`            | `FLEETBOARD_PORT`   | `8787`                 | Port to listen on            |
+| `--host`, `--local` | `FLEETBOARD_HOST`   | `0.0.0.0`              | Interface to listen on       |
+|                     | `FLEETBOARD_HOME`   | `~/.fleetboard`        | Your machine list and themes |
+|                     | `FLEETBOARD_CONFIG` | `<home>/machines.json` | Path to the machine list     |
 
 A linked browser or signed-in owner can read the summary at `/api/state`.
-
-## Status
-
-The hub includes owner sign-in, display linking, phone management, an hour of load
-history, the wall display and its themes, and the `fleetboard` command.
-
-The npm release, container image and Android app are still planned.
 
 ## Development
 
 ```sh
-npm install            # type checker only; the hub has no dependencies at runtime
+npm ci                 # the hub has no dependencies at runtime
 npm run check
 npm test
 npm start              # the hub, straight from src/

@@ -1,16 +1,24 @@
 {
   "name": "fleetboard",
-  "version": "0.0.1",
-  "private": true,
+  "version": "0.1.0",
   "description": "A wall display for your T3 Code machines: what each one is doing, which agents need you, and how loaded it is.",
   "type": "module",
   "bin": {
     "fleetboard": "dist/cli.js"
   },
   "files": [
-    "dist",
-    "public",
-    "themes"
+    "dist/**/*.js",
+    "public/*.html",
+    "public/*.css",
+    "public/*.js",
+    "public/vendor/qr.js",
+    "public/vendor/qr.LICENSE",
+    "themes/README.md",
+    "themes/*/theme.css",
+    "themes/*/theme.js",
+    "themes/*/thumb.png",
+    "themes/*/fonts/*.woff2",
+    "themes/*/fonts/licences/*.txt"
   ],
   "engines": {
     "node": ">=24"
@@ -27,5 +35,16 @@
     "@types/node": "^24.0.0",
     "typescript": "^5.8.0"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "keywords": [
+    "t3-code",
+    "coding-agents",
+    "dashboard",
+    "wallboard",
+    "kiosk"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ignito-dev/fleetboard.git"
+  }
 }
