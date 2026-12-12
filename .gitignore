@@ -1,0 +1,6 @@
+node_modules/
+dist/
+fleetboard-shots/
+*.tgz
+# Machine addresses and read tokens live here; never commit them.
+data/

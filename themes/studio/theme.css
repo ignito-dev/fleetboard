@@ -1,0 +1,331 @@
+/* Studio: T3 Code's dark neutral aesthetic rebuilt for a living-room TV.
+   Each card is a dark graphite chassis with a single recessed obsidian telemetry bay
+   bleeding edge to edge across it, neutral silver-frost trend lines (with a quiet
+   T3-blue wash) so status hues never collide with telemetry, and illuminated left-rail
+   plates on threads that need you. */
+
+/* IBM Plex Sans (SIL Open Font License 1.1; licence in fonts/licences/ibm-plex-sans.txt). */
+@font-face { font-family: "IBM Plex Sans"; font-weight: 400; font-display: swap; src: url("fonts/ibm-plex-sans-400.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 500; font-display: swap; src: url("fonts/ibm-plex-sans-500.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 600; font-display: swap; src: url("fonts/ibm-plex-sans-600.woff2") format("woff2"); }
+
+:root[data-theme="studio"] {
+  color-scheme: dark;
+
+  /* Five text sizes (same scale slots as wall.css). */
+  --t-caption: 0.8rem;
+  --t-body: 1rem;
+  --t-title: 1.4rem;
+  --t-figure: 2rem;
+  --t-hero: 2.6rem;
+  --gutter: 0.85rem;
+  --pad: 1.2rem;
+
+  /* Surfaces calibrated for TV gamma so canvas, card and telemetry bay stay distinct. */
+  --bg: #0c0e12;
+  --card: #181b23;
+  --card-attention: #181b23;
+  --card-failed: #181b23;
+  --card-down: #12141a;
+  --tile: transparent;
+  --tile-line: transparent;
+  --tile-rule: #262b38;
+  --border: #323848;
+
+  /* Studio-scoped surface tokens. */
+  --studio-bay: #111319;
+  --studio-bay-edge: #2a303e;
+  --studio-chip-bg: #202530;
+  --studio-row-warning: #262015;
+  --studio-row-error: #28181d;
+
+  /* Text: >= 4.5:1 against every surface (fg 15.6, muted 8.1, faint 5.9 on --card). */
+  --fg: #f1f4f9;
+  --muted: #a9b2c3;
+  --faint: #8e98ab;
+
+  /* Telemetry: luminous cool frost-silver stroke + quiet T3-blue wash. Distinct from all
+     four status colours, including for colour-blind viewers. */
+  --series: #cfd9ea;
+  --series-wash: rgba(108, 162, 245, 0.16);
+  --series-track: #282e3c;
+
+  /* Status hues: emerald working, golden amber attention, crimson-rose failed, T3 blue done. */
+  --success: #34d399;
+  --warning: #f0a429;
+  --warning-fg: #ffc658;
+  --warning-track: #473618;
+  --error: #ef5366;
+  --error-fg: #ff8a96;
+  --error-track: #471e26;
+  --info: #5ea0ff;
+
+  /* Card perimeter frames & shared alert rings (2px base edge survives 3m viewing). */
+  --edge: 2px;
+  --line-working: #2c6d58;
+  --working-extra: 0px;
+  --line-attention: #9b6a1d;
+  --line-failed: #a63a4a;
+  --ring-attention: #f5b138;
+  --ring-attention-width: max(3px, 0.16rem);
+  --ring-attention-style: solid;
+  --ring-failed: #ff6b7a;
+  --ring-failed-width: max(4px, 0.22rem);
+
+  /* Differentiated radii: architectural cards, crisp badges, clean pill meters. */
+  --radius: 0.65rem;
+  --radius-small: 0.35rem;
+  --radius-pill: 999px;
+  --dot-radius: 50%;
+  --spark-width: 2.2;
+  --meter-height: 0.44rem;
+  --label-case: none;
+  --label-spacing: normal;
+
+  --font: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --font-title: var(--font);
+  --font-figures: var(--font);
+}
+
+/* ---- Summary bar ---- */
+
+:root[data-theme="studio"] #summary {
+  padding-top: 0.7rem;
+  padding-bottom: 0.55rem;
+}
+
+:root[data-theme="studio"] .hero b,
+:root[data-theme="studio"] .clock,
+:root[data-theme="studio"] .tile-value {
+  letter-spacing: -0.025em;
+}
+
+:root[data-theme="studio"] .badge {
+  background: var(--studio-chip-bg);
+  border-color: var(--border);
+  border-radius: var(--radius-small);
+}
+
+/* ---- Card header ---- */
+
+:root[data-theme="studio"] .card {
+  padding: 0.85rem var(--pad) 0.7rem;
+  gap: 0.7rem;
+}
+
+:root[data-theme="studio"] .card-head h2 {
+  letter-spacing: -0.015em;
+}
+
+:root[data-theme="studio"] .chip {
+  background: var(--studio-chip-bg);
+  border-radius: var(--radius-small);
+  border-color: var(--border);
+  padding: 0.2rem 0.55rem;
+}
+
+:root[data-theme="studio"] .chip[data-tone="warning"] {
+  background: var(--studio-row-warning);
+  border-color: var(--line-attention);
+}
+
+:root[data-theme="studio"] .chip[data-tone="error"] {
+  background: var(--studio-row-error);
+  border-color: var(--line-failed);
+}
+
+/* ---- Recessed full-bleed telemetry bay ---- */
+
+:root[data-theme="studio"] .tiles {
+  margin: 0 calc(-1 * var(--pad));
+  padding: 0.65rem var(--pad) 0.7rem;
+  gap: 0;
+  background: var(--studio-bay);
+  border-top: 1px solid var(--studio-bay-edge);
+  border-bottom: 1px solid var(--studio-bay-edge);
+}
+
+:root[data-theme="studio"] .tile {
+  padding: 0 0.85rem;
+  border-width: 0 0 0 1px;
+  border-radius: 0;
+}
+
+:root[data-theme="studio"] .tile:first-child {
+  padding-left: 0;
+  border-left-width: 0;
+}
+
+:root[data-theme="studio"] .tile:last-child {
+  padding-right: 0;
+}
+
+:root[data-theme="studio"] .tile-top span:first-child {
+  color: var(--muted);
+}
+
+:root[data-theme="studio"] .tile-top span:last-child {
+  color: var(--faint);
+}
+
+:root[data-theme="studio"] .spark {
+  border-bottom-color: #2d3444;
+}
+
+:root[data-theme="studio"] .spark-end {
+  box-shadow: 0 0 0 2px var(--studio-bay);
+}
+
+/* Compact, narrow, and short card refinements inside the telemetry bay. */
+:root[data-theme="studio"] .card[data-h="short"] {
+  padding-top: 0.7rem;
+  padding-bottom: 0.55rem;
+  gap: 0.52rem;
+}
+
+:root[data-theme="studio"] .card[data-h="short"] .tiles {
+  padding-top: 0.42rem;
+  padding-bottom: 0.48rem;
+}
+
+:root[data-theme="studio"] .card[data-h="short"] .thread {
+  padding-top: 0.38rem;
+  padding-bottom: 0.38rem;
+}
+
+:root[data-theme="studio"] .card[data-h="short"] .thread[data-tone="warning"],
+:root[data-theme="studio"] .card[data-h="short"] .thread[data-tone="error"] {
+  margin-bottom: 0.14rem;
+}
+
+:root[data-theme="studio"] .card[data-h="short"] .more {
+  padding-top: 0.28rem;
+}
+
+:root[data-theme="studio"] .card[data-w="narrow"] .tile {
+  padding: 0 0.65rem;
+}
+
+:root[data-theme="studio"] .card[data-w="narrow"] .tile:first-child {
+  padding-left: 0;
+}
+
+:root[data-theme="studio"] .card[data-w="narrow"] .tile:last-child {
+  padding-right: 0;
+}
+
+:root[data-theme="studio"] .card[data-w="compact"] {
+  --tile-rule: #262b38;
+}
+
+:root[data-theme="studio"] .card[data-w="compact"] .tiles {
+  padding: 0.5rem var(--pad);
+}
+
+:root[data-theme="studio"] .card[data-w="compact"] .tile {
+  padding: 0 0.5rem;
+  border-left-width: 1px;
+}
+
+:root[data-theme="studio"] .card[data-w="compact"] .tile:first-child {
+  padding-left: 0;
+  border-left-width: 0;
+}
+
+:root[data-theme="studio"] .card[data-w="compact"] .tile:last-child {
+  padding-right: 0;
+}
+
+/* ---- Threads with illuminated alert plates ---- */
+
+:root[data-theme="studio"] .threads {
+  margin: 0 -0.5rem 0 -0.6rem;
+}
+
+:root[data-theme="studio"] .thread {
+  padding: 0.48rem 0.5rem 0.48rem calc(0.6rem - 3px);
+  border-top: 1px solid #262b37;
+  border-left: 3px solid transparent;
+}
+
+:root[data-theme="studio"] .thread:first-child {
+  border-top-color: transparent;
+}
+
+:root[data-theme="studio"] .thread[data-tone="warning"],
+:root[data-theme="studio"] .thread[data-tone="error"] {
+  border-top-color: transparent;
+  border-radius: 0 var(--radius-small) var(--radius-small) 0;
+  margin-bottom: 0.22rem;
+}
+
+:root[data-theme="studio"] .thread[data-tone="warning"] {
+  background: var(--studio-row-warning);
+  border-left-color: var(--warning);
+}
+
+:root[data-theme="studio"] .thread[data-tone="error"] {
+  background: var(--studio-row-error);
+  border-left-color: var(--error);
+}
+
+:root[data-theme="studio"] .thread[data-tone="warning"] + .thread,
+:root[data-theme="studio"] .thread[data-tone="error"] + .thread {
+  border-top-color: transparent;
+}
+
+:root[data-theme="studio"] .more {
+  padding: 0.4rem 0.5rem 0 0.6rem;
+  border-top-color: #262b37;
+}
+
+:root[data-theme="studio"] .note {
+  border-top-color: transparent;
+  padding-top: 0.35rem;
+}
+
+/* ---- Offline card: calm neutral dashed, never red, full >= 4.5:1 contrast ---- */
+
+:root[data-theme="studio"] .card[data-alert="down"] {
+  --border: #485060;
+  --studio-bay: #0e1015;
+  --studio-bay-edge: #242934;
+  --studio-chip-bg: #181c24;
+  --studio-row-error: #181c24;
+  --tile-rule: #212630;
+  --fg: #a2aab9;
+  --muted: #848e9f;
+  --faint: #788294;
+  --series: #7f8a9e;
+  --series-wash: rgba(127, 138, 158, 0.08);
+  --series-track: #222732;
+  --success: #788294;
+  --info: #788294;
+  --warning: #788294;
+  --warning-fg: #a2aab9;
+  --error: #788294;
+  --error-fg: #a2aab9;
+  --line-failed: #485060;
+  color: var(--fg);
+}
+
+:root[data-theme="studio"] .card[data-alert="down"] .name .dot {
+  background: var(--faint);
+}
+
+:root[data-theme="studio"] .card[data-stale] .tiles,
+:root[data-theme="studio"] .card[data-stale] .thread {
+  opacity: 1;
+}
+
+/* Phone two-column tile layout: drop vertical dividers so rows breathe. */
+@media (max-width: 520px) {
+  :root[data-theme="studio"] .tiles {
+    gap: 0.75rem 0.9rem;
+  }
+  :root[data-theme="studio"] .tile,
+  :root[data-theme="studio"] .card[data-w="compact"] .tile {
+    padding: 0;
+    border-left-width: 0;
+  }
+}

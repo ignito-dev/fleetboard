@@ -1,0 +1,131 @@
+@font-face {
+  font-family: Cinzel;
+  font-weight: 700;
+  font-display: swap;
+  src: url("fonts/cinzel-latin-700-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: Fraunces;
+  font-weight: 500;
+  font-display: swap;
+  src: url("fonts/fraunces-latin-500-normal.woff2") format("woff2");
+}
+
+:root {
+  --bg: #100d14;
+  --bone: #ffedbd;
+  --fire: #ff5334;
+  --gold: #ffbf42;
+}
+
+body {
+  display: block;
+  overflow: hidden;
+  height: 100dvh;
+}
+
+body.conjured > :is(#summary, #machines) {
+  display: none;
+}
+#apparition {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: manipulation;
+  user-select: none;
+}
+
+#epitaph {
+  position: fixed;
+  inset: auto 2% 3.3%;
+  color: var(--bone);
+  text-align: center;
+  font:
+    500 min(2.65vh, 3.9vw) / 1.25 Fraunces,
+    serif;
+  pointer-events: none;
+}
+
+#omen {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65em;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font:
+    700 min(4.6vh, 5.9vw) / 1.2 Cinzel,
+    serif;
+  margin-bottom: 0.19em;
+}
+
+#omen::before,
+#omen::after {
+  content: "";
+  width: min(12vw, 21vh);
+  height: 0.28em;
+  background: var(--gold);
+  clip-path: polygon(0 50%, 81% 43%, 88% 12%, 95% 42%, 100% 50%, 95% 58%, 88% 88%, 81% 57%);
+}
+
+#omen::after {
+  transform: scaleX(-1);
+}
+#omen .failed {
+  color: var(--fire);
+}
+#omen .waiting {
+  color: var(--gold);
+}
+#omen svg {
+  width: 0.62em;
+  height: 0.89em;
+  fill: currentColor;
+}
+#voice {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#voice b {
+  font-weight: inherit;
+  color: var(--gold);
+}
+#voice b.failed {
+  color: var(--fire);
+}
+
+@media (max-aspect-ratio: 1) {
+  #epitaph {
+    bottom: 6%;
+  }
+  #omen {
+    margin-bottom: 0.5em;
+    gap: 0.42em;
+    font-size: 6vw;
+    letter-spacing: 0.05em;
+  }
+  #omen::before,
+  #omen::after {
+    display: none;
+  }
+  #voice {
+    max-width: 90%;
+    margin: auto;
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow-wrap: anywhere;
+  }
+  #voice b {
+    display: block;
+    margin-bottom: 0.3em;
+  }
+}
+@media (min-aspect-ratio: 1.001) {
+  #voice span::before {
+    content: " — ";
+  }
+}

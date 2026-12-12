@@ -1,0 +1,94 @@
+/* Fonts are served by the hub from /fonts, so the display looks the same on a Fire TV as
+   on a laptop. SIL Open Font License 1.1; the licence texts are in fonts/licences. */
+@font-face { font-family: "JetBrains Mono"; font-weight: 400; font-display: swap; src: url("fonts/jetbrains-mono-400.woff2") format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-weight: 500; font-display: swap; src: url("fonts/jetbrains-mono-500.woff2") format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-weight: 600; font-display: swap; src: url("fonts/jetbrains-mono-600.woff2") format("woff2"); }
+
+:root[data-theme="terminal"] {
+  --bg: #11151a;
+  --card: #1d252c;
+  --tile: transparent;
+  --border: #54616c;
+  --fg: #eef2f4;
+  --muted: #bac7ce;
+  --faint: #a3b0b9;
+  --series: #e5dfcb;
+  --series-wash: transparent;
+  --series-track: #45515b;
+  --warning: #f5b82e;
+  --warning-fg: #ffd166;
+  --warning-track: #4a3a12;
+  --error: #f2576b;
+  --error-fg: #ff8090;
+  --error-track: #4d2023;
+  --success: #62e0ac;
+  --info: #a2b8ff;
+
+  --line-working: #5a9280;
+  --line-attention: #f5b82e;
+  --line-failed: #ff8090;
+  --working-extra: 0px;
+  --ring-attention: #f5b82e;
+  --ring-attention-width: max(6px, 0.3rem);
+  --ring-attention-style: double;
+  --ring-failed: #ff8090;
+  --ring-failed-width: max(4px, 0.2rem);
+  --card-down: #171e24;
+  --tile-line: transparent;
+  --tile-rule: var(--border);
+
+  /* A fixed-width font is wider, so the text is a step smaller to fit the same rows. */
+  --t-caption: 0.76rem;
+  --t-body: 0.92rem;
+  --t-title: 1.25rem;
+  --edge: 2px;
+  --radius: 0px;
+  --radius-small: 0px;
+  --radius-pill: 0px;
+  --dot-radius: 0px;
+  --meter-height: 0.5rem;
+  --label-case: none;
+  --label-spacing: normal;
+  --font: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+/* Center the name on the frame and leave room for the alert ring beside it. */
+:root[data-theme="terminal"] #machines { padding-top: 1rem; row-gap: 1.25rem; }
+:root[data-theme="terminal"] .card { padding-top: 0; gap: 0.55rem; }
+:root[data-theme="terminal"] .card-head { align-items: flex-start; margin-top: -0.82rem; }
+:root[data-theme="terminal"] .name {
+  position: relative;
+  z-index: 1;
+  padding: 0 0.45rem;
+  margin-left: -0.45rem;
+  background: var(--surface);
+}
+:root[data-theme="terminal"] .chips { padding-top: 1.1rem; gap: 0.75rem; }
+:root[data-theme="terminal"] .chip { border: 0; padding: 0; }
+:root[data-theme="terminal"] .spark-line { stroke-linejoin: bevel; stroke-linecap: butt; }
+:root[data-theme="terminal"] .state { width: 4.9rem; white-space: nowrap; }
+:root[data-theme="terminal"] .state .dot { display: none; }
+:root[data-theme="terminal"] .state span:last-child::before { content: "["; }
+:root[data-theme="terminal"] .state span:last-child::after { content: "]"; }
+:root[data-theme="terminal"] .meta { flex-basis: 23%; }
+:root[data-theme="terminal"] .thread[data-tone="success"] .state { color: var(--success); }
+:root[data-theme="terminal"] .thread[data-tone="info"] .state { color: var(--info); }
+
+:root[data-theme="terminal"] .card[data-alert="down"] {
+  --border: #74818a;
+  --fg: var(--muted);
+  --series: var(--faint);
+  --success: var(--muted);
+  --info: var(--muted);
+  --warning-fg: var(--muted);
+  --error-fg: var(--muted);
+  --warning: var(--faint);
+  --error: var(--faint);
+  color: var(--fg);
+}
+:root[data-theme="terminal"] .card[data-alert="down"] .name .dot { background: var(--faint); }
+:root[data-theme="terminal"] .card[data-stale] .tiles,
+:root[data-theme="terminal"] .card[data-stale] .thread { opacity: 1; }
+
+@media (max-width: 520px) {
+  :root[data-theme="terminal"] .state { width: auto; }
+}

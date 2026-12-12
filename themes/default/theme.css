@@ -1,0 +1,73 @@
+/* The default theme: the T3 Code app's dark look, tuned for a TV across the room.
+   Colour means state and nothing else. Surfaces, text and the trend lines are neutral
+   graphite and a pale moonlight, so the only hues on the wall are green, amber, red and
+   blue, and a glance from the sofa finds the one that needs you. Each surface is a clear
+   step lighter than the one behind it so a TV does not crush them into one black. Every
+   colour, font and shape the layout uses is a token set here; the other theme files give
+   the same tokens different values. */
+/* Fonts are served by the hub from /fonts, so the display looks the same on a Fire TV as
+   on a laptop. Inter is the face the T3 Code app itself falls back on. SIL Open Font
+   License 1.1; the licence texts are in fonts/licences. */
+@font-face { font-family: "Inter"; font-weight: 400; font-display: swap; src: url("fonts/inter-400.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 500; font-display: swap; src: url("fonts/inter-500.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 600; font-display: swap; src: url("fonts/inter-600.woff2") format("woff2"); }
+
+:root {
+  color-scheme: dark;
+  /* Contrast against --card (#1b1b1e): fg 15.6, muted 8.3, faint 6.1, the series 12.4. */
+  --bg: #0a0a0b;
+  --card: #1b1b1e;
+  --tile: var(--card);
+  --border: #3d3d43;
+  --fg: #f4f4f5;
+  --muted: #b4b4bb;
+  --faint: #9a9aa2;
+  --series: #d3dbf5;
+  --series-wash: rgb(211 219 245 / 9%);
+  --series-track: rgb(211 219 245 / 16%);
+  --warning: #f5a623;
+  --warning-fg: #fbbf24;
+  --warning-track: rgb(245 166 35 / 28%);
+  --error: #f05252;
+  --error-fg: #ff8a8a;
+  --error-track: rgb(240 82 82 / 28%);
+  --success: #34d399;
+  --info: #5b9bff;
+
+  /* The card border by state: a steady line, and for the two alerts a ring over it. */
+  --line-working: rgb(52 211 153 / 50%);
+  --line-attention: rgb(245 166 35 / 60%);
+  --line-failed: rgb(255 138 138 / 70%);
+  --working-extra: 0px;
+  --ring-attention: #f5a623;
+  --ring-attention-width: max(2px, 0.12rem);
+  --ring-attention-style: solid;
+  --ring-failed: #ff8a8a;
+  --ring-failed-width: max(3px, 0.18rem);
+  --card-attention: var(--card);
+  --card-failed: var(--card);
+  --card-down: #121214;
+  --tile-line: var(--border);
+
+  --edge: 1px;
+  --radius: 0.75rem;
+  --radius-small: 0.5rem;
+  --radius-pill: 999px;
+  --dot-radius: 50%;
+  --spark-width: 2;
+  --meter-height: 0.4rem;
+  --label-case: none;
+  --label-spacing: normal;
+  --font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, Roboto, sans-serif;
+  --font-title: var(--font);
+  --font-figures: var(--font);
+}
+
+/* The four tiles are columns on the card, split by rules, not boxes inside a box. The
+   first column starts on the card's text edge. */
+:root:not([data-theme]) { --tile: transparent; --tile-line: transparent; --tile-rule: var(--border); }
+:root:not([data-theme]) .tile { border-radius: 0; padding-top: 0.1rem; padding-bottom: 0.1rem; }
+:root:not([data-theme]) .tile:first-child { padding-left: 0; }
+:root:not([data-theme]) .tile:last-child { padding-right: 0; }
+:root:not([data-theme]) .card[data-w="compact"] .tile { padding: 0; }
+:root:not([data-theme]) .card[data-w="compact"] .tile + .tile { padding-left: 0.7rem; }

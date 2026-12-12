@@ -1,0 +1,302 @@
+/* The layout of the wall display. It holds no colours, fonts or shapes of its own: those
+   are tokens set by a theme: themes/default/theme.css first, then the chosen one over it.
+   Plain values and no nesting, so an older TV browser renders it the same. Sizes are in
+   rem and the root scales with the screen width, so a 1080p TV and a 4K one show the
+   same layout. */
+:root {
+  /* Five text sizes and no others. Everything on the page takes one of them. */
+  --t-caption: 0.8rem;
+  --t-body: 1rem;
+  --t-title: 1.4rem;
+  --t-figure: 2rem;
+  --t-hero: 2.6rem;
+
+  /* The page gutter and the card padding. The summary bar adds them up, so its text
+     starts and ends on the same edges as the text inside the cards. */
+  --gutter: 0.8rem;
+  --pad: 1.1rem;
+  font-size: clamp(9px, 1.04vw, 40px);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  height: 100vh;
+  overflow: hidden;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font);
+  font-size: var(--t-body);
+  line-height: 1.35;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---- Summary bar ---- */
+
+/* One line of text on one baseline: the headline, two facts, then the clock. */
+#summary {
+  display: flex;
+  align-items: baseline;
+  gap: 2rem;
+  padding: 0.6rem calc(var(--gutter) + var(--pad) + var(--edge)) 0.5rem;
+  white-space: nowrap;
+}
+
+.hero { display: flex; align-items: baseline; gap: 0.6rem; font-size: var(--t-title); font-weight: 600; }
+.hero b { font-family: var(--font-figures); font-size: var(--t-hero); font-weight: 600; line-height: 1; }
+.hero[data-tone="warning"] b { color: var(--warning-fg); }
+.hero[data-tone="error"] b { color: var(--error-fg); }
+
+.fact { color: var(--muted); }
+.fact b { color: var(--fg); font-weight: 600; }
+.spacer { flex: 1; }
+.badge {
+  font-size: var(--t-caption);
+  font-weight: 600;
+  padding: 0.2rem 0.6rem;
+  border-radius: var(--radius-small);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  text-transform: var(--label-case);
+  letter-spacing: var(--label-spacing);
+}
+.badge[data-tone="error"] { color: var(--error-fg); border-color: var(--error); }
+.clock { font-family: var(--font-figures); font-size: var(--t-title); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* ---- Machine grid ---- */
+
+#machines {
+  display: grid;
+  gap: var(--gutter);
+  padding: 0.2rem var(--gutter) var(--gutter);
+  /* wall.js sets the columns and places each card, so any number of machines fills the screen. */
+  grid-auto-rows: minmax(0, 1fr);
+  min-height: 0;
+}
+
+.card {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr);
+  gap: 0.75rem;
+  min-width: 0;
+  min-height: 0;
+  padding: 0.9rem var(--pad) 0.7rem;
+  --surface: var(--card);
+  background: var(--surface);
+  border: var(--edge) solid var(--border);
+  border-radius: var(--radius);
+}
+
+/* The card's border says what the machine is doing. Working is a quiet green line that
+   never moves. A machine waiting on you keeps a steady amber line and a heavier ring
+   breathes over it; a failure keeps a red line and its ring beats twice, so the rhythm
+   tells the two apart as well as the colour. The moving ring is its own layer and only
+   its opacity changes, so nothing repaints. No glow: it floods the gaps between cards
+   when several alert at once. Offline is not red, so it never reads as a failure. */
+.card[data-alert="working"] { border-color: var(--line-working); box-shadow: inset 0 0 0 var(--working-extra) var(--line-working); }
+.card[data-alert="attention"] { border-color: var(--line-attention); --surface: var(--card-attention); }
+.card[data-alert="failed"] { border-color: var(--line-failed); --surface: var(--card-failed); }
+.card[data-alert="down"] { border-style: dashed; --surface: var(--card-down); }
+
+.card[data-alert="attention"]::after,
+.card[data-alert="failed"]::after {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--edge));
+  border-radius: inherit;
+  pointer-events: none;
+  will-change: opacity;
+}
+/* --phase is set from the clock, so a card that is redrawn rejoins the others in step. */
+.card[data-alert="attention"]::after {
+  border: var(--ring-attention-width) var(--ring-attention-style) var(--ring-attention);
+  animation: breathe 4s ease-in-out var(--phase, 0s) infinite;
+}
+.card[data-alert="failed"]::after {
+  border: var(--ring-failed-width) solid var(--ring-failed);
+  animation: beat 3s ease-in-out var(--phase, 0s) infinite;
+}
+
+@keyframes breathe {
+  0%, 100% { opacity: 0.9; }
+  50% { opacity: 0.1; }
+}
+@keyframes beat {
+  0% { opacity: 0.15; }
+  8% { opacity: 1; }
+  18% { opacity: 0.4; }
+  28% { opacity: 1; }
+  55%, 100% { opacity: 0.15; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card[data-alert]::after { animation: none; opacity: 0.7; will-change: auto; }
+}
+
+.card-head { display: flex; align-items: center; gap: 0.7rem; min-width: 0; }
+.name { display: flex; align-items: center; gap: 0.7rem; min-width: 0; }
+.card-head h2 {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: var(--t-title);
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dot { flex: none; width: 0.6rem; height: 0.6rem; border-radius: var(--dot-radius); background: var(--faint); }
+.dot[data-tone="success"] { background: var(--success); }
+.dot[data-tone="warning"] { background: var(--warning); }
+.dot[data-tone="error"] { background: var(--error); }
+.dot[data-tone="info"] { background: var(--info); }
+
+.chips { display: flex; gap: 0.5rem; margin-left: auto; flex: none; }
+.chip {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: var(--t-caption);
+  font-weight: 500;
+  color: var(--muted);
+  padding: 0.2rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  white-space: nowrap;
+  text-transform: var(--label-case);
+  letter-spacing: var(--label-spacing);
+}
+.chip b { color: var(--fg); font-weight: 600; }
+.chip[data-tone="warning"] { color: var(--warning-fg); border-color: var(--line-attention); }
+.chip[data-tone="warning"] b { color: var(--warning-fg); }
+.chip[data-tone="error"] { color: var(--error-fg); border-color: var(--line-failed); }
+.chip[data-tone="error"] b { color: var(--error-fg); }
+
+/* ---- Metric tiles ---- */
+
+.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.35fr); gap: 0.6rem; min-width: 0; }
+.tile {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 0.55rem 0.7rem 0.6rem;
+  background: var(--tile);
+  border: 1px solid var(--tile-line);
+  border-radius: var(--radius-small);
+}
+/* A theme that separates tiles with rules instead of boxes sets --tile-rule. */
+.tile + .tile { border-left-color: var(--tile-rule, var(--tile-line)); }
+/* One line high and wrapping: a caption that does not fit beside the label drops to a
+   second line that is cut off, instead of being shortened to a stub. */
+.tile-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 0.5rem; height: 1.35em; overflow: hidden; font-size: var(--t-caption); color: var(--muted); white-space: nowrap; }
+.tile-top span:first-child { font-weight: 600; text-transform: var(--label-case); letter-spacing: var(--label-spacing); }
+.tile-top span:last-child { overflow: hidden; text-overflow: ellipsis; }
+.tile-value { font-family: var(--font-figures); font-size: var(--t-figure); font-weight: 600; line-height: 1.15; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tile-value small { font-family: var(--font); font-size: var(--t-body); font-weight: 500; color: var(--muted); margin-left: 0.15rem; }
+.card[data-stale] .tiles { opacity: 0.45; }
+
+.spark { margin-top: 0.3rem; height: 2.5rem; padding-right: 0.35rem; border-bottom: 1px solid var(--border); }
+.spark-plot { position: relative; width: 100%; height: 100%; }
+.spark svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.spark-area { fill: var(--series-wash); stroke: none; }
+.spark-line { fill: none; stroke: var(--series); stroke-width: var(--spark-width); stroke-linejoin: round; stroke-linecap: round; }
+.spark-end {
+  position: absolute;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin: -0.25rem 0 0 -0.25rem;
+  border-radius: var(--dot-radius);
+  background: var(--series);
+  box-shadow: 0 0 0 2px var(--surface);
+}
+.spark-empty { display: flex; align-items: flex-end; height: 100%; padding-bottom: 0.3rem; font-size: var(--t-caption); color: var(--faint); }
+
+.volumes { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.45rem; }
+.volume-top { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; font-size: var(--t-caption); white-space: nowrap; }
+.volume-top span:first-child { overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
+.volume-top span:last-child { color: var(--muted); font-variant-numeric: tabular-nums; }
+.meter { height: var(--meter-height); margin-top: 0.25rem; border-radius: var(--radius-pill); background: var(--series-track); overflow: hidden; }
+.meter i { display: block; height: 100%; border-radius: var(--radius-pill); background: var(--series); }
+.meter[data-tone="warning"] { background: var(--warning-track); }
+.meter[data-tone="warning"] i { background: var(--warning); }
+.meter[data-tone="error"] { background: var(--error-track); }
+.meter[data-tone="error"] i { background: var(--error); }
+.volume-note { font-size: var(--t-caption); color: var(--faint); }
+
+/* ---- Threads ---- */
+
+.threads { list-style: none; margin: 0; padding: 0; min-height: 0; overflow: hidden; }
+.thread {
+  display: flex;
+  align-items: baseline;
+  gap: 0.8rem;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--border);
+}
+.state { flex: none; width: 6.2rem; display: flex; align-items: center; gap: 0.45rem; font-size: var(--t-caption); font-weight: 600; color: var(--muted); text-transform: var(--label-case); letter-spacing: var(--label-spacing); }
+.thread[data-tone="warning"] .state { color: var(--warning-fg); }
+.thread[data-tone="error"] .state { color: var(--error-fg); }
+/* Only a row that needs someone colours its label; the rest carry a dot. */
+.title { flex: 1 1 auto; min-width: 0; font-size: var(--t-body); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* State, context and age are fixed columns, so titles and contexts line up down the card. */
+.meta { flex: 0 0 28%; font-size: var(--t-caption); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.age { flex: none; width: 3.6rem; text-align: right; font-size: var(--t-caption); color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.thread[data-tone="warning"] .age, .thread[data-tone="error"] .age { color: var(--fg); font-weight: 600; }
+.card[data-stale] .thread { opacity: 0.5; }
+
+.more { padding: 0.35rem 0 0; border-top: 1px solid var(--border); font-size: var(--t-caption); color: var(--muted); }
+.note { align-self: start; padding-top: 0.6rem; border-top: 1px solid var(--border); color: var(--muted); }
+.note[data-tone="error"] { color: var(--error-fg); }
+/* Shown in place of the cards while the hub has no machines to watch. */
+.empty { align-self: center; justify-self: center; max-width: 40rem; text-align: center; font-size: var(--t-title); color: var(--muted); }
+
+/* ---- Card sizes ----
+   A card shows less as its share of the screen shrinks, so the threads keep their room.
+   Narrow (about a third of the width): no tile captions or thread context.
+   Short (a third of the height): no trend lines.
+   Compact (a quarter of the width): the four figures on one line, nothing else. */
+.disk-worst { display: none; }
+.disk-worst[data-tone="warning"] { color: var(--warning-fg); }
+.disk-worst[data-tone="error"] { color: var(--error-fg); }
+
+.card[data-w] .meta,
+.card[data-w] .tile-top span:last-child { display: none; }
+.card[data-w="narrow"] .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.9fr); }
+.card[data-h="short"] .spark,
+.card[data-h="short"] .volumes > :not(.fullest) { display: none; }
+
+.card[data-w="compact"] { --tile: transparent; --tile-line: transparent; --tile-rule: transparent; }
+.card[data-w="compact"] .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.card[data-w="compact"] .tile { padding: 0; }
+.card[data-w="compact"] .tile-value { font-size: var(--t-title); }
+.card[data-w="compact"] .tile-value small { font-size: var(--t-caption); }
+.card[data-w="compact"] .disk-worst { display: block; }
+.card[data-w="compact"] .spark,
+.card[data-w="compact"] .volumes,
+.card[data-w="compact"] .seen,
+.card[data-w="compact"] .chip:not([data-tone]) { display: none; }
+.card[data-w="compact"] .state { width: 5.4rem; }
+
+/* A phone, a narrow window, or a tablet held upright: one column that scrolls. */
+@media (max-width: 720px), (orientation: portrait) {
+  :root { font-size: clamp(14px, 2vw, 22px); --gutter: 1rem; }
+  body { height: auto; min-height: 100vh; overflow: auto; display: block; }
+  #summary { flex-wrap: wrap; gap: 0.4rem 1.4rem; padding-top: 0.8rem; padding-bottom: 0.8rem; }
+  #machines { grid-template-columns: minmax(0, 1fr) !important; grid-auto-rows: auto; padding-top: 0; }
+  .card { grid-column: auto !important; grid-row: auto !important; }
+  .threads { overflow: visible; }
+  .chips { flex-wrap: wrap; justify-content: flex-end; flex: 0 1 auto; }
+}
+/* A phone: state and age share the first line, then the title and its context below. */
+@media (max-width: 520px) {
+  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .thread { flex-wrap: wrap; row-gap: 0.15rem; }
+  .state { order: 1; flex: 1 1 auto; width: auto; }
+  .age { order: 2; }
+  .title { order: 3; flex: 0 0 100%; white-space: normal; }
+  .meta { order: 4; flex: 0 0 100%; max-width: none; }
+}

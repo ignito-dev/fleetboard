@@ -1,0 +1,212 @@
+/* Fonts are served by the hub from /fonts, so the display looks the same on a Fire TV as
+   on a laptop. SIL Open Font License 1.1; the licence texts are in fonts/licences. */
+@font-face { font-family: "Barlow"; font-weight: 400; font-display: swap; src: url("fonts/barlow-400.woff2") format("woff2"); }
+@font-face { font-family: "Barlow"; font-weight: 500; font-display: swap; src: url("fonts/barlow-500.woff2") format("woff2"); }
+@font-face { font-family: "Barlow"; font-weight: 600; font-display: swap; src: url("fonts/barlow-600.woff2") format("woff2"); }
+@font-face { font-family: "Barlow Semi Condensed"; font-weight: 500; font-display: swap; src: url("fonts/barlow-semi-condensed-500.woff2") format("woff2"); }
+@font-face { font-family: "Barlow Semi Condensed"; font-weight: 600; font-display: swap; src: url("fonts/barlow-semi-condensed-600.woff2") format("woff2"); }
+
+/* ---- Tuner (theme id: hifi) ----
+   An evening living-room instrument panel inspired by matte-anodized hi-fi receivers.
+   Lifted warm-bronze faceplates sit above a charcoal wall so no dark tone crushes on a
+   living-room TV, while each card's four live gauges are recessed behind one dark
+   smoked-glass meter window with engraved dial ticks and segmented VU storage bars. */
+:root[data-theme="hifi"] {
+  color-scheme: dark;
+  /* Contrast against --card (#2f2925): fg 12.5, muted 7.7, faint 5.7, warning-fg 9.4,
+     error-fg 6.7, success 7.9, info 5.1. Against --tile (#1a1d22): fg 15.6, series 13.3. */
+  --bg: #201c1a;
+  --card: #2f2925;
+  --tile: #1a1d22;
+  --border: #4d443e;
+  --fg: #f5efe6;
+  --muted: #c8bcb0;
+  --faint: #aea194;
+  --series: #dde5f0;
+  --series-wash: rgba(221, 229, 240, 0.11);
+  --series-track: rgba(221, 229, 240, 0.18);
+  --warning: #f2a629;
+  --warning-fg: #ffc966;
+  --warning-track: rgba(242, 166, 41, 0.24);
+  --error: #f55d68;
+  --error-fg: #ff9199;
+  --error-track: rgba(245, 93, 104, 0.24);
+  --success: #36d99a;
+  --info: #6698ff;
+
+  --line-working: rgba(54, 217, 154, 0.52);
+  --line-attention: rgba(242, 166, 41, 0.68);
+  --line-failed: rgba(247, 101, 112, 0.75);
+  --working-extra: 1px;
+  --ring-attention: #f2a629;
+  --ring-attention-width: max(3px, 0.15rem);
+  --ring-attention-style: solid;
+  --ring-failed: #f76570;
+  --ring-failed-width: max(4px, 0.2rem);
+  --card-attention: #2f2925;
+  --card-failed: #2f2925;
+  --card-down: #25201e;
+  --tile-line: transparent;
+  --tile-rule: #2d323b;
+
+  --t-figure: 2.15rem;
+  --edge: 1px;
+  --radius: 0.65rem;
+  --radius-small: 0.45rem;
+  --radius-pill: 0.25rem;
+  --dot-radius: 0.15rem;
+  --spark-width: 2.25;
+  --meter-height: 0.5rem;
+  --label-case: none;
+  --label-spacing: 0.01em;
+  --font: "Barlow", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, Roboto, sans-serif;
+  --font-title: "Barlow", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, Roboto, sans-serif;
+  --font-figures: "Barlow Semi Condensed", "Barlow", -apple-system, sans-serif;
+}
+
+:root[data-theme="hifi"] .clock {
+  letter-spacing: 0.03em;
+}
+
+:root[data-theme="hifi"] .badge {
+  background: rgba(20, 18, 22, 0.5);
+  border-color: #463e39;
+}
+
+/* Faceplate status chips read like flush bezel indicators rather than floating pills. */
+:root[data-theme="hifi"] .chip {
+  background: rgba(20, 18, 22, 0.44);
+  border-color: #4a413b;
+}
+
+:root[data-theme="hifi"] .chip[data-tone="warning"] {
+  background: rgba(242, 166, 41, 0.12);
+}
+
+:root[data-theme="hifi"] .chip[data-tone="error"] {
+  background: rgba(245, 93, 104, 0.14);
+}
+
+/* One recessed smoked-glass instrument bay holds all four readouts across the faceplate. */
+:root[data-theme="hifi"] .tiles {
+  gap: 0;
+  background: var(--tile);
+  border: 1px solid #443c37;
+  border-radius: var(--radius-small);
+  box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.38), 0 1px 0 rgba(255, 245, 232, 0.06);
+  overflow: hidden;
+}
+
+:root[data-theme="hifi"] .tile {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 0.55rem 0.8rem 0.65rem;
+}
+
+:root[data-theme="hifi"] .tile + .tile {
+  border-left: 1px solid var(--tile-rule);
+}
+
+:root[data-theme="hifi"] .tile-top {
+  color: #aeb7c4;
+}
+
+:root[data-theme="hifi"] .tile-value {
+  color: #f4f6fa;
+  letter-spacing: 0.01em;
+}
+
+:root[data-theme="hifi"] .tile-value small {
+  color: #9ba5b4;
+}
+
+/* Graduated dial ticks along the sparkline baseline; static gradient, zero repaint. */
+:root[data-theme="hifi"] .spark {
+  border-bottom: 1px solid #393f4b;
+  background-image: repeating-linear-gradient(
+    to right,
+    rgba(221, 229, 240, 0.24) 0 1px,
+    transparent 1px 12.5%
+  );
+  background-size: 100% 0.25rem;
+  background-position: bottom left;
+  background-repeat: no-repeat;
+}
+
+:root[data-theme="hifi"] .spark-end {
+  box-shadow: 0 0 0 2px var(--tile);
+}
+
+/* Segmented VU-meter storage bars inside the glass bay. */
+:root[data-theme="hifi"] .volume-top span:first-child {
+  color: #edf1f6;
+}
+
+:root[data-theme="hifi"] .volume-top span:last-child {
+  color: #aeb7c4;
+}
+
+:root[data-theme="hifi"] .meter {
+  position: relative;
+  border-radius: 0.12rem;
+}
+
+:root[data-theme="hifi"] .meter i {
+  border-radius: 0.08rem;
+}
+
+:root[data-theme="hifi"] .meter::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to right,
+    transparent 0 0.3rem,
+    var(--tile) 0.3rem 0.38rem
+  );
+}
+
+/* Compact cards keep a slim recessed glass strip with extra room for Storage "% full". */
+:root[data-theme="hifi"] .card[data-w="compact"] {
+  --tile: #1a1d22;
+  --tile-rule: #2d323b;
+}
+
+:root[data-theme="hifi"] .card[data-w="compact"] .tiles {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.78fr) minmax(0, 1.25fr);
+}
+
+:root[data-theme="hifi"] .card[data-w="compact"] .tile {
+  padding: 0.35rem 0.5rem 0.4rem;
+}
+
+:root[data-theme="hifi"] .card[data-w="compact"] .tile-value small {
+  margin-left: 0.1rem;
+}
+
+/* Offline card dims the faceplate and turns off the recessed glass bay. */
+:root[data-theme="hifi"] .card[data-alert="down"] {
+  border-color: #4a413b;
+}
+
+:root[data-theme="hifi"] .card[data-alert="down"] .tiles {
+  border-color: #3a332f;
+  box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.25);
+}
+
+/* Thread ledger: subtle warm hairlines and crisp condensed ages. */
+:root[data-theme="hifi"] .thread {
+  border-top-color: #3f3732;
+}
+
+:root[data-theme="hifi"] .more,
+:root[data-theme="hifi"] .note {
+  border-top-color: #3f3732;
+}
+
+:root[data-theme="hifi"] .age {
+  font-family: var(--font-figures);
+  letter-spacing: 0.02em;
+}

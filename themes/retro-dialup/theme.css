@@ -1,0 +1,458 @@
+@font-face {
+  font-family: "PT Sans";
+  src: url("fonts/pt-sans-400.woff2") format("woff2");
+  font-display: swap;
+}
+@font-face {
+  font-family: "PT Sans";
+  src: url("fonts/pt-sans-700.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: VT323;
+  src: url("fonts/vt323-400.woff2") format("woff2");
+  font-display: swap;
+}
+
+:root[data-theme="retro-dialup"] {
+  color-scheme: light;
+  --bg: #007575;
+  --card: #c6c6c6;
+  --tile: transparent;
+  --border: #a1a1a1;
+  --tile-line: transparent;
+  --fg: #000;
+  --muted: #22232a;
+  --faint: #34353c;
+  --series: #45ff5c;
+  --series-wash: transparent;
+  --series-track: #e0e0e0;
+  --success: #008328;
+  --info: #074fd4;
+  --warning: #ffb700;
+  --warning-fg: #663100;
+  --warning-track: #fff;
+  --error: #d91010;
+  --error-fg: #8f0000;
+  --error-track: #fff;
+  --line-working: #00933d;
+  --working-extra: 0.06rem;
+  --line-attention: #e48b00;
+  --ring-attention: #ffc000;
+  --ring-attention-width: 0.35rem;
+  --ring-attention-style: solid;
+  --line-failed: #bd0000;
+  --ring-failed: #ff2820;
+  --ring-failed-width: 0.45rem;
+  --card-attention: var(--card);
+  --card-failed: var(--card);
+  --card-down: #c6c6c6;
+  --edge: 0.16rem;
+  --radius: 0;
+  --radius-small: 0;
+  --radius-pill: 0;
+  --dot-radius: 0;
+  --spark-width: 2.2;
+  --meter-height: 0.8rem;
+  --label-case: none;
+  --label-spacing: normal;
+  --font: "PT Sans", sans-serif;
+  --font-title: var(--font);
+  --font-figures: var(--font);
+  --t-caption: 0.87rem;
+  --t-title: 1.35rem;
+  --t-hero: 2rem;
+  --pad: 0.8rem;
+  --raised: inset 0.08rem 0.08rem white, inset -0.08rem -0.08rem black,
+    inset 0.16rem 0.16rem #dfdfdf, inset -0.16rem -0.16rem #808080;
+  --sunken: inset 0.08rem 0.08rem #808080, inset -0.08rem -0.08rem white,
+    inset 0.16rem 0.16rem black, inset -0.16rem -0.16rem #dfdfdf;
+  --monitor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 19' shape-rendering='crispEdges'%3E%3Cpath d='M1 0h17v1h1v13h-1v1h-4v1h3v3H3v-3h3v-1H1z'/%3E%3Cpath fill='%23aaa' d='M1 0h17v14H1zM7 14h6v2H7zM4 16h12v2H4z'/%3E%3Cpath fill='white' d='M1 0h17v1H2v12H1zM4 16h12v1H4z'/%3E%3Cpath fill='%23555' d='M17 1h1v13H2v-1h15zM7 14h6v1H7z'/%3E%3Cpath d='M3 2h13v9H3z'/%3E%3Cpath fill='lime' d='M4 7h2V6h1V5h1v2h1v2H8V8H7V7H6v1H4zM9 7h1V5h1V3h1v3h1v1h2v1h-3V7h-1V6h-1v2H9zM14 12h2v1h-2z'/%3E%3C/svg%3E");
+}
+
+:root[data-theme="retro-dialup"] #summary {
+  background: var(--card);
+  box-shadow: inset 0 -0.1rem #777, inset 0 0.1rem white;
+  padding: 0.27rem 0.35rem;
+  gap: 0.38rem;
+  align-items: center;
+}
+:root[data-theme="retro-dialup"] .hero,
+:root[data-theme="retro-dialup"] .clock,
+:root[data-theme="retro-dialup"] .fact {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0 0.7rem;
+  min-height: 2.5rem;
+}
+:root[data-theme="retro-dialup"] .hero {
+  box-shadow: var(--sunken);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4'%3E%3Cpath fill='%23eaeaea' d='M0 0h2v2H0zM2 2h2v2H2z'/%3E%3C/svg%3E");
+  font-weight: 700;
+}
+:root[data-theme="retro-dialup"] .hero::before {
+  content: "";
+  width: 1.95rem;
+  height: 1.95rem;
+  background: var(--monitor) center / contain no-repeat;
+}
+:root[data-theme="retro-dialup"] .fact {
+  box-shadow: var(--raised);
+}
+:root[data-theme="retro-dialup"] .badge {
+  margin: 0 0.5rem;
+  background: #ffffcd;
+  border-color: black;
+  box-shadow: 0.1rem 0.1rem #666;
+}
+:root[data-theme="retro-dialup"] .clock {
+  box-shadow: var(--sunken);
+  font-weight: 400;
+}
+:root[data-theme="retro-dialup"] .clock::before {
+  content: "";
+  width: 1.35rem;
+  height: 1.35rem;
+  background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 16' shape-rendering='crispEdges'%3E%3Cpath d='M1 5h3l5-5h1v16H9l-5-5H1z'/%3E%3Cpath fill='%23ffce00' d='M2 6h3l4-4v12l-4-4H2z'/%3E%3Cpath fill='white' d='M2 6h3v1H2zM5 6l4-4v2L5 8z'/%3E%3Cpath fill='%23864b00' d='M5 8h1v3H5z'/%3E%3Cpath fill='none' stroke='black' d='M11 5q4 3 0 6M13 2q7 6 0 12'/%3E%3C/svg%3E");
+}
+
+:root[data-theme="retro-dialup"] .card {
+  padding: 0.35rem;
+  gap: 0.55rem;
+  box-shadow: var(--raised), 0.1rem 0.1rem #003535;
+}
+:root[data-theme="retro-dialup"] .card[data-alert="working"] {
+  box-shadow: inset 0 0 0 var(--working-extra) var(--line-working), var(--raised), 0.1rem 0.1rem #003535;
+}
+:root[data-theme="retro-dialup"] .card-head {
+  padding: 0.22rem 0.3rem;
+  background: linear-gradient(90deg, #000080, #0a54aa 75%, #296fb2);
+  color: #fff;
+  gap: 0.6rem;
+}
+:root[data-theme="retro-dialup"] .name { gap: 0.4rem; }
+:root[data-theme="retro-dialup"] .name .dot {
+  background: var(--monitor) center / contain no-repeat;
+  width: 1.55rem;
+  height: 1.55rem;
+}
+:root[data-theme="retro-dialup"] .card-head::after {
+  content: "";
+  flex: none;
+  width: 4.45rem;
+  height: 1.35rem;
+  background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 53 16' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h17v16H0zM17 0h17v16H17zM36 0h17v16H36z'/%3E%3Cpath fill='white' d='M0 0h16v15H0zM17 0h16v15H17zM36 0h16v15H36z'/%3E%3Cpath fill='%23808080' d='M1 1h15v14H1zM18 1h15v14H18zM37 1h15v14H37z'/%3E%3Cpath fill='%23c6c6c6' d='M1 1h14v13H1zM18 1h14v13H18zM37 1h14v13H37z'/%3E%3Cpath d='M4 10h8v2H4zM20 3h10v9H20zM40 4h2v1h1v1h2V5h1V4h2v1h-1v1h-1v1h-1v1h1v1h1v1h1v1h-2v-1h-1V9h-2v1h-1v1h-2v-1h1V9h1V8h1V7h-1V6h-1V5h-1z'/%3E%3Cpath fill='%23c6c6c6' d='M21 5h8v6h-8z'/%3E%3C/svg%3E");
+}
+:root[data-theme="retro-dialup"] .chips { gap: 0.3rem; }
+:root[data-theme="retro-dialup"] .chip {
+  color: white;
+  background: #00377f;
+  border: 0;
+  box-shadow: inset 0.07rem 0.07rem #000044, inset -0.07rem -0.07rem #90cbff;
+  padding: 0.15rem 0.5rem;
+  gap: 0.25rem;
+}
+:root[data-theme="retro-dialup"] .chip[data-tone="warning"] {
+  color: black;
+  background: #ffcf28;
+  box-shadow: var(--raised);
+}
+:root[data-theme="retro-dialup"] .chip[data-tone="error"] {
+  background: #b00000;
+  box-shadow: var(--raised);
+}
+:root[data-theme="retro-dialup"] .chip b { color: inherit; }
+:root[data-theme="retro-dialup"] .card[data-w="narrow"] .card-head {
+  flex-wrap: wrap;
+  row-gap: 0.18rem;
+}
+:root[data-theme="retro-dialup"] .card[data-w="narrow"] .chips {
+  order: 1;
+  width: 100%;
+  flex-wrap: wrap;
+  margin-left: 0;
+}
+:root[data-theme="retro-dialup"] .card[data-w="narrow"] .name { flex: 1; }
+:root[data-theme="retro-dialup"] .card[data-w="compact"] .card-head { gap: 0.28rem; }
+:root[data-theme="retro-dialup"] .card[data-w="compact"] .card-head::after {
+  width: 1.45rem;
+  background-position: right;
+  background-size: auto 100%;
+}
+:root[data-theme="retro-dialup"] .card[data-w="compact"] .chip { padding: 0.15rem 0.35rem; }
+
+:root[data-theme="retro-dialup"] .tiles {
+  margin: 0 0.25rem;
+  gap: 0.5rem;
+}
+:root[data-theme="retro-dialup"] .tile {
+  margin-top: 0.5rem;
+  padding: 0 0.5rem 0.5rem;
+  border: 0;
+  box-shadow: inset 0.07rem 0.07rem #777, inset -0.07rem -0.07rem white;
+}
+:root[data-theme="retro-dialup"] .tile-top {
+  margin: -0.55rem -0.2rem 0;
+  column-gap: 0.15rem;
+}
+:root[data-theme="retro-dialup"] .tile-top span {
+  background: var(--surface);
+  padding: 0 0.2rem;
+}
+:root[data-theme="retro-dialup"] .tile-value { line-height: 1.05; }
+:root[data-theme="retro-dialup"] .spark {
+  padding: 0.2rem 0.45rem 0.25rem 0.25rem;
+  height: 2.75rem;
+  border: none;
+  background-color: #000;
+  background-image: linear-gradient(#004819 0.06rem, transparent 0.06rem),
+    linear-gradient(90deg, #004819 0.06rem, transparent 0.06rem);
+  background-size: 0.55rem 0.55rem;
+  box-shadow: var(--sunken);
+}
+:root[data-theme="retro-dialup"] .spark-empty {
+  color: #fff;
+  background: #000;
+}
+:root[data-theme="retro-dialup"] .spark-end {
+  width: 0.28rem;
+  height: 0.28rem;
+  margin: -0.14rem;
+  box-shadow: none;
+}
+:root[data-theme="retro-dialup"] .meter {
+  padding: 0.16rem;
+  box-shadow: var(--sunken);
+}
+:root[data-theme="retro-dialup"] .meter:not([data-tone]) i { background-color: #000080; }
+:root[data-theme="retro-dialup"] .meter i {
+  background-image: repeating-linear-gradient(90deg, transparent 0 0.46rem, var(--series-track) 0.46rem 0.57rem);
+}
+:root[data-theme="retro-dialup"] .card[data-w] .tile { padding: 0 0.3rem 0.4rem; }
+:root[data-theme="retro-dialup"] .card[data-w] .tile-top { margin-left: 0; }
+:root[data-theme="retro-dialup"] .card[data-h] .volumes { margin-top: 0; }
+:root[data-theme="retro-dialup"] .card[data-w="compact"] .tile {
+  box-shadow: none;
+  padding: 0;
+  margin-top: 0;
+}
+
+:root[data-theme="retro-dialup"] .threads,
+:root[data-theme="retro-dialup"] .note {
+  padding: 0.2rem;
+  background: white;
+  box-shadow: var(--sunken);
+  align-self: stretch;
+}
+:root[data-theme="retro-dialup"] .note { padding: 0.65rem; }
+:root[data-theme="retro-dialup"] .thread,
+:root[data-theme="retro-dialup"] .more {
+  padding: 0.36rem 0.5rem;
+  border-top-color: #dadada;
+}
+:root[data-theme="retro-dialup"] .thread:first-child { border: 0; }
+:root[data-theme="retro-dialup"] .state { width: 5.3rem; }
+:root[data-theme="retro-dialup"] .state .dot {
+  width: 0.76rem;
+  height: 0.76rem;
+  box-shadow: inset 0.09rem 0.09rem #ffffff70, inset -0.09rem -0.09rem #0005;
+  outline: 0.055rem solid #222;
+}
+:root[data-theme="retro-dialup"] .state .dot[data-tone="warning"] {
+  transform: rotate(45deg);
+}
+:root[data-theme="retro-dialup"] .state .dot[data-tone="error"] {
+  border-radius: 50%;
+  outline: none;
+  background-image: linear-gradient(45deg, transparent 40%, white 40% 60%, transparent 60%),
+    linear-gradient(-45deg, transparent 40%, white 40% 60%, transparent 60%);
+  background-size: 60% 60%;
+  background-repeat: no-repeat;
+  background-position: center;
+}
+:root[data-theme="retro-dialup"] .state .dot[data-tone="info"] { border-radius: 50%; }
+:root[data-theme="retro-dialup"] .card[data-w] .thread { gap: 0.35rem; }
+:root[data-theme="retro-dialup"] .card[data-stale] {
+  --muted: black;
+  --faint: black;
+  --error-fg: black;
+  --warning-fg: black;
+  --series: #ccc;
+  --success: #666;
+  --warning: #666;
+  --info: #666;
+  --error: #666;
+  border-color: #494949;
+}
+:root[data-theme="retro-dialup"] .card[data-stale] .card-head { background: #515161; }
+:root[data-theme="retro-dialup"] .card[data-stale] .name .dot { filter: grayscale(1); }
+:root[data-theme="retro-dialup"] .card[data-stale] .chip {
+  background: var(--surface);
+  color: black;
+  box-shadow: var(--raised);
+}
+:root[data-theme="retro-dialup"] .card[data-stale] .tiles,
+:root[data-theme="retro-dialup"] .card[data-stale] .thread { opacity: 0.72; }
+:root[data-theme="retro-dialup"] .card[data-stale] .spark { background-image: none; }
+:root[data-theme="retro-dialup"] .card[data-stale] .meter i { background-color: #555; }
+
+@media (max-width: 720px), (orientation: portrait) {
+  :root[data-theme="retro-dialup"] #summary { gap: 0.4rem; }
+  :root[data-theme="retro-dialup"] .card-head { flex-wrap: wrap; }
+  :root[data-theme="retro-dialup"] .name { flex: 1; }
+  :root[data-theme="retro-dialup"] .chips { order: 1; width: 100%; justify-content: flex-start; }
+}
+
+/* A third of the screen still has room for two requests and the overflow count. */
+:root[data-theme="retro-dialup"] .card[data-h] { gap: 0.28rem; }
+:root[data-theme="retro-dialup"] .card[data-h] .thread,
+:root[data-theme="retro-dialup"] .card[data-h] .more { padding: 0.26rem 0.5rem; }
+:root[data-theme="retro-dialup"] .card[data-w="compact"] .tile-top { margin: 0; }
+
+/* The office assistant */
+:root[data-theme="retro-dialup"] .diskette {
+  position: fixed;
+  z-index: 1;
+  width: 21rem;
+  max-width: 97vw;
+  pointer-events: none;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.95rem;
+}
+:root[data-theme="retro-dialup"] .diskette svg {
+  width: 35%;
+  flex: none;
+}
+:root[data-theme="retro-dialup"] .balloon {
+  position: relative;
+  margin: 0;
+  padding: 0.65rem 0.9rem;
+  font-size: var(--t-body);
+  line-height: 1.25;
+  background: #ffffce;
+  color: black;
+  border: 0.11rem solid black;
+  border-radius: 0.65rem;
+  box-shadow: 0.18rem 0.18rem #0005;
+  overflow-wrap: anywhere;
+}
+:root[data-theme="retro-dialup"] .balloon::before {
+  content: "";
+  position: absolute;
+  right: -1.35rem;
+  top: 1.1rem;
+  width: 1.4rem;
+  height: 1.4rem;
+  background: center / 100% 100% no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cpath fill='%23ffffce' stroke='%23000' stroke-width='2' stroke-linejoin='round' d='M-1 1L26 26 -1 16'/%3E%3C/svg%3E");
+}
+:root[data-theme="retro-dialup"] .diskette.docked {
+  align-items: center;
+  gap: 0.45rem;
+  width: auto;
+}
+:root[data-theme="retro-dialup"] .docked svg { width: 2.3rem; }
+:root[data-theme="retro-dialup"] .docked .balloon {
+  padding: 0.1rem 0.6rem;
+  font-size: var(--t-caption);
+  line-height: 1.15;
+}
+:root[data-theme="retro-dialup"] .docked .balloon::before {
+  top: 0.35rem;
+  width: 0.7rem;
+  height: 0.7rem;
+  right: -0.63rem;
+}
+
+/* Blue screen */
+:root[data-theme="retro-dialup"] .bsod {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  background: #0000a8;
+  color: #fff;
+  font: var(--t-figure)/1.09 VT323, monospace;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+:root[data-theme="retro-dialup"] .bsod b {
+  color: #0000a8;
+  background: #d2d2d2;
+  font-weight: 400;
+  padding: 0 0.8rem;
+}
+:root[data-theme="retro-dialup"] .bsod p {
+  width: 60rem;
+  max-width: 100%;
+  white-space: pre-wrap;
+  margin: 2rem 0;
+}
+:root[data-theme="retro-dialup"] .bsod span::after {
+  content: "_";
+}
+@media (max-width: 720px) {
+  :root[data-theme="retro-dialup"] .bsod { font-size: var(--t-title); }
+}
+
+:root[data-theme="retro-dialup"] .win-desktop { display: none; }
+:root[data-theme="retro-dialup"] #summary::before {
+  content: "Start";
+  font-size: var(--t-title);
+  line-height: 2.5rem;
+  font-weight: 700;
+  padding: 0 0.6rem 0 2.8rem;
+  margin-right: 0.5rem;
+  box-shadow: var(--raised);
+  background: 0.45rem center / 2rem auto no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' shape-rendering='crispEdges'%3E%3Cpath d='M1 10L15 5l8 8-14 8z' fill='%23ffcc00' stroke='black'/%3E%3Cpath d='M1 7l14-5 8 8-14 8z' fill='%2300af44' stroke='black'/%3E%3Cpath d='M1 5l14-4 8 7-14 5z' fill='%230073fa' stroke='black'/%3E%3Cpath d='M2 5l12-3 2 2-12 3z' fill='white'/%3E%3Cpath d='M4 8l11-4 4 3-11 4z' fill='%23f03016'/%3E%3C/svg%3E");
+}
+@media (min-width: 721px) and (orientation: landscape) {
+  :root[data-theme="retro-dialup"] body {
+    grid-template-columns: 6.3rem minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  :root[data-theme="retro-dialup"] #summary {
+    grid-area: 2 / 1 / 3 / -1;
+  }
+  :root[data-theme="retro-dialup"] #machines {
+    grid-area: 1 / 2;
+    padding-top: var(--gutter);
+  }
+  :root[data-theme="retro-dialup"] .win-desktop {
+    grid-area: 1 / 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.75rem;
+    padding: 1rem 0 1rem 0.4rem;
+  }
+  :root[data-theme="retro-dialup"] .win-desktop div {
+    display: flex;
+    align-items: center;
+    flex-direction: column;
+    gap: 0.28rem;
+    font-size: var(--t-caption);
+    text-align: center;
+    color: white;
+    line-height: 1.15;
+  }
+  :root[data-theme="retro-dialup"] .win-desktop svg {
+    width: 3.45rem;
+    shape-rendering: crispEdges;
+  }
+}
+@media (max-width: 720px), (orientation: portrait) {
+  :root[data-theme="retro-dialup"] body {
+    display: flex;
+    flex-direction: column;
+  }
+  :root[data-theme="retro-dialup"] #summary {
+    order: 1;
+    margin-top: auto;
+  }
+  :root[data-theme="retro-dialup"] #machines { padding-top: var(--gutter); }
+}

@@ -1,0 +1,62 @@
+// Where each machine's card goes. The grid always fills the screen, whatever the number of
+// machines: rows hold different numbers of cards, and the cards in a row share its width.
+// One machine can be the primary, which gets the left half and the full height.
+
+const gcd = (a, b) => (b === 0 ? a : gcd(b, a % b));
+const lcm = (a, b) => (a * b) / gcd(a, b);
+
+/** Splits `count` cards into rows of nearly equal size, the shorter rows first. */
+function rowSizes(count, rows) {
+  const base = Math.floor(count / rows);
+  const larger = count % rows;
+  return Array.from({ length: rows }, (_, row) => (row < rows - larger ? base : base + 1));
+}
+
+function rowsFor(count, columns) {
+  return Math.max(1, Math.ceil(count / columns));
+}
+
+/**
+ * @param {number} count how many machines
+ * @param {number} primary index of the primary machine, or -1 for none
+ * @returns {{ columns: string, cards: { column: string, row: string, width: number, height: number }[] }}
+ *   `columns` is a grid-template-columns value; `width` and `height` are the card's share
+ *   of the screen, which decides how much it can show.
+ */
+export function planLayout(count, primary = -1) {
+  if (count <= 0) return { columns: "minmax(0, 1fr)", cards: [] };
+  const hasPrimary = primary >= 0 && primary < count && count > 1;
+  const others = hasPrimary ? count - 1 : count;
+
+  // Wide cards read best, so at most two across until there are more than four.
+  const across = hasPrimary ? (others <= 3 ? 1 : others <= 8 ? 2 : 3) : others <= 4 ? 2 : others <= 9 ? 3 : 4;
+  const sizes = rowSizes(others, rowsFor(others, across));
+  const tracks = sizes.reduce(lcm, 1);
+
+  // With a primary the other cards share what is left: a bit under half in one column,
+  // exactly half once they sit two or more across.
+  const share = hasPrimary ? (across === 1 ? 0.45 : 0.5) : 1;
+  const first = hasPrimary ? 2 : 1;
+  const placed = [];
+  sizes.forEach((size, row) => {
+    const span = tracks / size;
+    for (let slot = 0; slot < size; slot += 1) {
+      placed.push({
+        column: `${first + slot * span} / span ${span}`,
+        row: `${row + 1}`,
+        width: share / size,
+        height: 1 / sizes.length,
+      });
+    }
+  });
+
+  if (!hasPrimary) {
+    return { columns: `repeat(${tracks}, minmax(0, 1fr))`, cards: placed };
+  }
+  const weight = (share / tracks) / (1 - share);
+  placed.splice(primary, 0, { column: "1", row: `1 / span ${sizes.length}`, width: 1 - share, height: 1 });
+  return {
+    columns: `minmax(0, 1fr) repeat(${tracks}, minmax(0, ${+weight.toFixed(4)}fr))`,
+    cards: placed,
+  };
+}

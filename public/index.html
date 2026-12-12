@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Fleetboard</title>
+    <link rel="stylesheet" href="/wall.css" />
+    <!-- The Default theme is always loaded, so every token has a value; the chosen theme
+         goes over it. themes/README.md explains how a theme is made. -->
+    <link rel="stylesheet" href="/themes/default/theme.css" />
+    <script>
+      // `?theme=name` picks a theme and this device remembers it; `?theme=` clears it.
+      // Done here, before the page is drawn, so it never shows in the wrong colours first.
+      var fleetboardTheme = (function () {
+        var theme = new URLSearchParams(location.search).get("theme");
+        try {
+          if (theme === null) theme = localStorage.getItem("fleetboard.theme");
+          else if (theme) localStorage.setItem("fleetboard.theme", theme);
+          else localStorage.removeItem("fleetboard.theme");
+        } catch (error) {}
+        if (!theme || theme === "default" || !/^[a-z0-9-]+$/.test(theme)) return "";
+        document.documentElement.setAttribute("data-theme", theme);
+        // A theme that is not there leaves the Default one in charge.
+        document.write(
+          '<link rel="stylesheet" href="/themes/' + theme + '/theme.css"' +
+            " onerror=\"document.documentElement.removeAttribute('data-theme')\" />"
+        );
+        return theme;
+      })();
+    </script>
+  </head>
+  <body>
+    <header id="summary"></header>
+    <main id="machines"></main>
+    <script type="module" src="/wall.js"></script>
+    <script>
+      // The theme's own script, if it has one, runs after the page's.
+      if (fleetboardTheme) {
+        document.write('<script type="module" src="/themes/' + fleetboardTheme + '/theme.js"><\/script>');
+      }
+    </script>
+  </body>
+</html>
