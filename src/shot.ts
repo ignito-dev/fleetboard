@@ -64,13 +64,15 @@ const SETTLE = `new Promise((resolve, reject) => {
 })`;
 
 /** Writes `<theme>-<view>.png` for each view into `outDir` and returns the paths. */
-export async function shoot(theme: string, views: readonly View[], outDir: string): Promise<string[]> {
+export async function shoot(theme: string, views: readonly View[], outDir: string, thumbnail = false): Promise<string[]> {
   const chromePath = process.env.CHROME ?? CHROME_PATHS.find((path) => existsSync(path));
   if (!chromePath) {
     throw new Error("No Chrome, Chromium or Edge found. Set CHROME to the browser's path.");
   }
-  const hub = await startHub({ machines: [], host: "127.0.0.1", port: 0 });
   const profile = await mkdtemp(join(tmpdir(), "fleetboard-shot-"));
+  const hub = await startHub({
+    machines: [], host: "127.0.0.1", port: 0, storePath: join(profile, "hub.json"), builtInOnly: thumbnail,
+  });
   const chrome = spawn(
     chromePath,
     ["--headless=new", "--disable-gpu", "--hide-scrollbars", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "about:blank"],
@@ -131,7 +133,7 @@ export async function shoot(theme: string, views: readonly View[], outDir: strin
       const failure = settled.exceptionDetails as { exception?: { description?: string } } | undefined;
       if (failure) throw new Error(failure.exception?.description ?? "the page failed to draw");
       const { data } = await page("Page.captureScreenshot", { format: "png" });
-      const out = resolve(outDir, `${theme}-${view.name}.png`);
+      const out = resolve(outDir, thumbnail ? "thumb.png" : `${theme}-${view.name}.png`);
       await writeFile(out, Buffer.from(String(data), "base64"));
       written.push(out);
     }

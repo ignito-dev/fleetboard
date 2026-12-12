@@ -5,6 +5,7 @@ const approve = document.querySelector("#approve");
 const error = document.querySelector("[role=alert]");
 const code = location.hash.slice(1);
 approve.elements.code.value = code;
+const managing = new URLSearchParams(location.search).has("manage");
 let setup = false;
 
 async function init() {
@@ -20,6 +21,7 @@ async function init() {
       login.elements.password.placeholder = "At least 10 characters";
       login.querySelector("button").textContent = "Create owner password";
     }
+    if (managing && status.owner) return location.replace("/manage.html");
     login.hidden = status.owner;
     approve.hidden = !status.owner;
   } catch {
@@ -39,6 +41,7 @@ for (const form of [login, approve]) {
       if (form === login) {
         await api(setup ? "setup" : "session", data);
         login.reset();
+        if (managing || (setup && !code)) return location.replace("/manage.html");
         login.hidden = true;
         approve.hidden = false;
       } else {

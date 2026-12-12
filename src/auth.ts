@@ -119,6 +119,7 @@ export function createAuth(path = HUB_PATH) {
     }
 
     if (route === "/api/logout") {
+      requireOwner(req, store);
       const hash = cookie(req, "fb_owner");
       store.sessions = store.sessions.filter(s => s.hash !== hash);
       savePrivate(path, store);

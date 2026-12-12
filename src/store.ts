@@ -10,6 +10,8 @@ export interface Display {
   name: string;
   hash: string;
   lastSeen: number;
+  theme?: string;
+  primary?: string;
 }
 
 export interface Store {

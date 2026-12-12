@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Manage Fleetboard</title>
+  <link rel="stylesheet" href="/themes/default/theme.css">
+  <link rel="stylesheet" href="/account.css">
+  <link rel="stylesheet" href="/manage.css">
+</head>
+<body>
+  <main>
+    <header><a class="brand" href="/">Fleetboard</a><button id="logout" class="plain">Sign out</button></header>
+    <div id="overview">
+      <h1>Manage fleet</h1>
+      <section>
+        <div class="heading"><h2>Machines</h2><button id="add">Add machine</button></div>
+        <div id="machines"></div>
+      </section>
+      <section>
+        <div class="heading"><h2>Displays</h2><a href="/link.html">Link display</a></div>
+        <div id="displays"></div>
+      </section>
+      <a href="/">Open wall</a>
+    </div>
+    <form id="machine" hidden>
+      <h1>Add machine</h1>
+      <label>T3 Code address<input name="url" type="url" required autocomplete="off" placeholder="http://machine.local:3773"></label>
+      <label>Machine name <span>(optional)</span><input name="name" maxlength="80" placeholder="Use the machine’s own name"></label>
+      <label><span id="token-label">Read token</span><input type="password" autocomplete="off" name="token" maxlength="8192" placeholder="Paste a read-only token"></label>
+      <details>
+        <summary>Where do I get a token?</summary>
+        <p>Run this on the T3 Code machine, then paste the result here. You can revoke it under Sharing &amp; access in T3 Code settings.</p>
+        <code>t3 auth session issue --scope orchestration:read --ttl 365d --label fleetboard --token-only</code>
+      </details>
+      <footer><button type="button" class="cancel">Cancel</button><button type="submit">Add machine</button></footer>
+      <button type="button" class="danger">Remove machine</button>
+    </form>
+    <form id="display" hidden>
+      <h1>Edit display</h1>
+      <label>Display name<input name="name" required maxlength="80"></label>
+      <label>Main machine<select name="primary"></select></label>
+      <fieldset><legend>Theme</legend><div id="themes"></div></fieldset>
+      <footer><button type="button" class="cancel">Cancel</button><button type="submit">Save changes</button></footer>
+      <button type="button" class="danger">Unlink display</button>
+    </form>
+    <p role="alert"></p>
+    <p role="status"></p>
+  </main>
+  <script type="module" src="/manage.js"></script>
+</body>
+</html>

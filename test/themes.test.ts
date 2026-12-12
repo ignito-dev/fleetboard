@@ -26,7 +26,7 @@ test("a folder dropped into the home themes folder is served as a theme", async 
   assert.equal(await staticFile("/themes/sample/fonts/missing-400.woff2"), null);
 
   const listed = (await listThemes()).find((theme) => theme.id === "sample");
-  assert.deepEqual(listed, { id: "sample", folder: join(home, "themes/sample"), builtIn: false });
+  assert.deepEqual(listed, { id: "sample", folder: join(home, "themes/sample"), builtIn: false, thumbnail: false });
 });
 
 test("a theme without a script answers with an empty one, and an unknown theme with nothing", async () => {

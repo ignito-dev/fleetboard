@@ -2,6 +2,7 @@
 // The `fleetboard` command: start the hub, add a machine, list themes, screenshot a theme.
 
 import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { networkInterfaces } from "node:os";
 import { createInterface } from "node:readline/promises";
 import { Writable } from "node:stream";
@@ -10,7 +11,7 @@ import { parseArgs } from "node:util";
 import { changePassword } from "./auth.ts";
 import { HOME, MACHINES_PATH, packagePath, USER_THEMES } from "./home.ts";
 import { startHub } from "./hub.ts";
-import { loadMachines, probeMachine, saveMachine } from "./machines.ts";
+import { loadMachines, updateMachine } from "./machines.ts";
 import { shoot, STANDARD_VIEWS, type View } from "./shot.ts";
 import { listThemes } from "./static.ts";
 
@@ -28,6 +29,7 @@ const HELP = `Fleetboard: a wall display for your T3 Code machines.
 
   fleetboard themes          List the themes, and where to drop a new one
 
+  fleetboard shot --thumbnails   Generate 480px previews of built-in themes
   fleetboard shot <theme>    Screenshot a theme with made-up machines, in every standard layout
       --out <folder>         Where to write the images (default ./fleetboard-shots)
       --machines <number>    One view with this many machines instead of the standard set
@@ -55,6 +57,7 @@ const { values, positionals } = parseArgs({
     primary: { type: "string" },
     size: { type: "string" },
     scale: { type: "string" },
+    thumbnails: { type: "boolean" },
     query: { type: "string" },
   },
 });
@@ -64,9 +67,9 @@ async function version(): Promise<string> {
 }
 
 async function start(): Promise<void> {
-  const machines = await loadMachines();
+  const machines = loadMachines();
   const host = values.local ? "127.0.0.1" : values.host ?? process.env.FLEETBOARD_HOST ?? "0.0.0.0";
-  const hub = await startHub({ machines, host, port: Number(values.port ?? process.env.FLEETBOARD_PORT ?? 8787) });
+  const hub = await startHub({ machines, machinePath: MACHINES_PATH, host, port: Number(values.port ?? process.env.FLEETBOARD_PORT ?? 8787) });
 
   const local = `http://127.0.0.1:${hub.port}`;
   const open = host === "0.0.0.0" || host === "::";
@@ -92,9 +95,10 @@ async function start(): Promise<void> {
   } else {
     console.log(`  Link once  ${address}/#link=${hub.shortcut}  (valid for 10 minutes)`);
   }
+  console.log(`  Manage     ${address}/manage.html`);
   console.log(`  Preview    ${address}/?demo  (made-up machines)`);
   console.log(`  Themes     ${themes.join(", ")}`);
-  console.log(`             Add ?theme=<name> to the address. The display remembers it.\n`);
+  console.log(`             Preview a theme with ?demo&theme=<name>.\n`);
 
   for (const signal of ["SIGINT", "SIGTERM"] as const) {
     process.on(signal, () => void hub.close().then(() => process.exit(0)));
@@ -133,7 +137,7 @@ async function promptUser(): Promise<void> {
       return;
     }
     const url = (values.url ?? (await ask("Address of the T3 Code machine (such as http://mac-mini.local:3773): "))).replace(/\/+$/, "");
-    if (!/^https?:\/\//.test(url)) throw new Error(`"${url}" is not an address. It should start with http:// or https://.`);
+    if (!/^https?:\/\//.test(url)) throw new Error("Enter an HTTP or HTTPS address.");
     const name = values.name ?? (process.stdin.isTTY ? await ask("Name to show on the wall (Enter for the machine's own): ") : "");
     console.log(
       "\nOn that machine, make a read-only token. It can read thread summaries and load, and cannot\n" +
@@ -143,19 +147,9 @@ async function promptUser(): Promise<void> {
     const token = await ask("Paste the token (it stays hidden): ", true);
     if (!token) throw new Error("No token given.");
 
-    console.log(`Checking ${url} ...`);
-    const result = await probeMachine({ url, token });
-    if (result.phase !== "online") {
-      const why =
-        result.phase === "unauthorized"
-          ? "The machine rejected the token."
-          : result.phase === "incompatible"
-            ? `The machine runs a version this hub cannot read (${result.error ?? "protocol mismatch"}).`
-            : `${result.error ? result.error[0]?.toUpperCase() + result.error.slice(1) : "The machine did not answer"}.`;
-      throw new Error(`${why} Nothing was saved.`);
-    }
-    await saveMachine({ url, token, ...(name ? { name } : {}) });
-    console.log(`Added ${name || result.label}. Restart the hub if it is running.`);
+    console.log("Checking the connection ...");
+    await updateMachine("add", { url, name, token });
+    console.log("Machine added. The wall will update automatically.");
   } finally {
     prompt.close();
   }
@@ -170,6 +164,13 @@ async function themes(): Promise<void> {
 }
 
 async function shot(): Promise<void> {
+  if (values.thumbnails) {
+    for (const theme of await listThemes(true)) {
+      await shoot(theme.id, [{ name: "thumb", query: "demo", width: 1920, height: 1080, scale: 0.25 }], theme.folder, true);
+      console.log(theme.id);
+    }
+    return;
+  }
   const theme = positionals[1];
   if (!theme) throw new Error("Which theme? For example: fleetboard shot default");
   if (!(await listThemes()).some((entry) => entry.id === theme)) {
@@ -200,6 +201,7 @@ try {
   else if (commands[command]) await commands[command]();
   else throw new Error(`Unknown command "${command}". Run "fleetboard --help".`);
 } catch (error) {
-  console.error(error instanceof Error ? error.message : error);
+  console.error(error instanceof SyntaxError ? "Invalid JSON in the hub configuration." :
+    error instanceof Error ? error.message : "Could not start Fleetboard.");
   process.exitCode = 1;
 }

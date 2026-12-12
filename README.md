@@ -13,7 +13,8 @@ It needs Node 24 or newer, and nothing else.
 npx fleetboard            # once it is published; from a checkout: npm install && npm start
 ```
 
-It prints the address to open. Before any machine is added, `/?demo` on that address shows
+Open the printed network address with `/manage.html` on your phone. On first use, enter
+the setup code from the terminal and choose an owner password. Use `/?demo` to explore
 the display with made-up machines.
 
 ```sh
@@ -25,9 +26,9 @@ npx fleetboard --help
 
 ## Add a machine
 
-`fleetboard add` asks for the machine's T3 Code address and a read-only token, connects once
-to check them, and saves the machine. Make the token on that machine. It can read thread
-summaries and machine load, and cannot send messages, approve requests or open terminals:
+Choose **Add machine** on your phone, enter the machine’s T3 Code address and paste
+its read token. Fleetboard checks the connection before saving. The CLI command
+`fleetboard add` does the same. Make the token on the T3 Code machine with
 
 ```sh
 t3 auth session issue --scope orchestration:read --ttl 365d --label fleetboard --token-only
@@ -35,7 +36,8 @@ t3 auth session issue --scope orchestration:read --ttl 365d --label fleetboard -
 
 The token is listed under **Settings → Sharing & access** on that machine and can be revoked
 there. The hub must be able to reach each address, so machines on other hosts need to accept
-LAN or Tailscale connections. Restart the hub after adding one.
+LAN or Tailscale connections. The wall updates automatically. Tap a machine on the
+management page to rename it, replace a rejected token or remove it.
 
 Machines are kept in `~/.fleetboard/machines.json`:
 
@@ -54,7 +56,6 @@ summaries. Treat the file like a password file; the hub creates it readable by y
 
 ## Put it on a screen
 
-Open the printed setup address and enter the setup code to set an owner password.
 On a TV or tablet, open the hub’s network address in a kiosk browser. Scan the QR code
 on your phone, sign in, check the code matches the display, then name and approve it.
 If the phone uses a different route to the hub, open `/link.html` on the address it can
@@ -73,9 +74,9 @@ up to the last hour and start empty each time the hub starts.
 
 ### Display settings
 
-Each display chooses its own look through the address it opens. The device remembers the
-choice, so the setting only has to be in the address once. An empty value, such as
-`?theme=`, clears it.
+Tap a display on `/manage.html` to name it, choose a theme, enlarge a main machine or
+unlink it. Changes take effect within ten seconds. The address options below override
+the linked display’s settings while present, so remove them after previewing a theme.
 
 | Setting   | Example                 | Meaning                                          |
 | --------- | ----------------------- | ------------------------------------------------ |
@@ -129,10 +130,10 @@ A linked browser or signed-in owner can read the summary at `/api/state`.
 
 ## Status
 
-Working: the connection to each machine, the status rules, an hour of load and worker
+The hub includes owner sign-in, display linking, phone management, an hour of load
 history, the wall display and its themes, and the `fleetboard` command.
 
-Not built yet: publishing to npm, a page for adding machines, a theme picker, the Fire TV and tablet apps, and the container image.
+The npm release, container image and Android app are still planned.
 
 ## Development
 

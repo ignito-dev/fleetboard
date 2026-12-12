@@ -19,6 +19,9 @@ export interface StaticFile {
 const PAGE_FILES: Readonly<Record<string, readonly [file: string, type: string]>> = {
   "/": ["index.html", "text/html; charset=utf-8"],
   "/wall.css": ["wall.css", "text/css; charset=utf-8"],
+  "/manage.html": ["manage.html", "text/html; charset=utf-8"],
+  "/manage.js": ["manage.js", "text/javascript; charset=utf-8"],
+  "/manage.css": ["manage.css", "text/css; charset=utf-8"],
   "/link.html": ["link.html", "text/html; charset=utf-8"],
   "/link.js": ["link.js", "text/javascript; charset=utf-8"],
   "/account.css": ["account.css", "text/css; charset=utf-8"],
@@ -29,18 +32,19 @@ const PAGE_FILES: Readonly<Record<string, readonly [file: string, type: string]>
   "/demo.js": ["demo.js", "text/javascript; charset=utf-8"],
 };
 // Only these names, so a request cannot reach outside a theme's folder.
-const THEME_FILE = /^\/themes\/([a-z0-9-]+)\/(theme\.css|theme\.js|fonts\/[a-z0-9-]+\.woff2)$/;
+const THEME_FILE = /^\/themes\/([a-z0-9-]+)\/(theme\.css|theme\.js|thumb\.png|fonts\/[a-z0-9-]+\.woff2)$/;
 const BUILT_IN_THEMES = packagePath("themes");
 const THEME_ROOTS = [USER_THEMES, BUILT_IN_THEMES];
 
 const read = (path: string) => readFile(path).catch(() => null);
 
-async function themeFile(theme: string, file: string): Promise<StaticFile | null> {
-  for (const root of THEME_ROOTS) {
+async function themeFile(theme: string, file: string, builtInOnly: boolean): Promise<StaticFile | null> {
+  for (const root of builtInOnly ? [BUILT_IN_THEMES] : THEME_ROOTS) {
     const folder = join(root, theme);
     // The folder that has the stylesheet is the theme; its other files come from there too.
     if (!(await stat(join(folder, "theme.css")).catch(() => null))) continue;
     const body = await read(join(folder, file));
+    if (file === "thumb.png") return body && { body, type: "image/png", cache: "no-cache" };
     if (file.endsWith(".woff2")) {
       return body && { body, type: "font/woff2", cache: "public, max-age=604800" };
     }
@@ -55,25 +59,26 @@ async function themeFile(theme: string, file: string): Promise<StaticFile | null
 }
 
 /** The file behind a request path, or null when there is none. */
-export async function staticFile(path: string): Promise<StaticFile | null> {
+export async function staticFile(path: string, builtInOnly = false): Promise<StaticFile | null> {
   const page = PAGE_FILES[path];
   if (page) {
     const body = await read(packagePath(`public/${page[0]}`));
     return body && { body, type: page[1], cache: "no-cache" };
   }
   const theme = THEME_FILE.exec(path);
-  return theme?.[1] && theme[2] ? themeFile(theme[1], theme[2]) : null;
+  return theme?.[1] && theme[2] ? themeFile(theme[1], theme[2], builtInOnly) : null;
 }
 
 /** Every theme the hub can serve, with where it comes from. */
-export async function listThemes(): Promise<Array<{ id: string; folder: string; builtIn: boolean }>> {
-  const themes = new Map<string, { id: string; folder: string; builtIn: boolean }>();
-  for (const root of THEME_ROOTS) {
+export async function listThemes(builtInOnly = false): Promise<Array<{ id: string; folder: string; builtIn: boolean; thumbnail: boolean }>> {
+  const themes = new Map<string, { id: string; folder: string; builtIn: boolean; thumbnail: boolean }>();
+  for (const root of builtInOnly ? [BUILT_IN_THEMES] : THEME_ROOTS) {
     for (const entry of await readdir(root, { withFileTypes: true }).catch(() => [])) {
       const folder = join(root, entry.name);
       if (themes.has(entry.name) || !/^[a-z0-9-]+$/.test(entry.name)) continue;
       if (!(await stat(join(folder, "theme.css")).catch(() => null))) continue;
-      themes.set(entry.name, { id: entry.name, folder, builtIn: root === BUILT_IN_THEMES });
+      const thumbnail = !!(await stat(join(folder, "thumb.png")).catch(() => null))?.isFile();
+      themes.set(entry.name, { id: entry.name, folder, builtIn: root === BUILT_IN_THEMES, thumbnail });
     }
   }
   return [...themes.values()].sort((a, b) => a.id.localeCompare(b.id));

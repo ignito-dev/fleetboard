@@ -7,6 +7,7 @@ file:
 my-theme/
   theme.css        required: colours, fonts, shapes, and any rules of your own
   theme.js         optional: behaviour CSS cannot do
+  thumb.png        optional: 480 × 270 image for the phone picker
   fonts/           optional: the theme's typefaces, as .woff2
     licences/      the licence text of each typeface
 ```
@@ -50,6 +51,9 @@ one. `fleetboard shot --help` lists the options for a single view of your own, s
 In a browser, `/?demo&theme=my-theme` shows the same made-up machines live, and
 `?demo=7` or `&primary=Mac%20mini` change the layout. A screenshot holds the alert rings
 at their brightest; in the browser they pulse.
+
+Run `fleetboard shot --thumbnails` in a checkout to rebuild all bundled previews.
+Drop-in themes without a preview appear by name.
 
 ## What a theme may do
 

@@ -28,7 +28,7 @@ function setting(name) {
 }
 
 // The machine to show larger than the rest, by name or id. Empty for an even grid.
-const primaryMachine = setting("primary").toLowerCase();
+const localPrimary = setting("primary");
 // A phone or an upright tablet shows one column that scrolls: see the end of wall.css.
 const stacked = matchMedia("(max-width: 720px), (orientation: portrait)");
 
@@ -324,7 +324,7 @@ function card(machine, now, place) {
   let body = list;
   if (!live && machine.error && machine.threads.length === 0) {
     body = el("div", "note", machine.error);
-    body.dataset.tone = "error";
+    if (blocked) body.dataset.tone = "error";
   } else if (machine.threads.length === 0) {
     body = el("div", "note", live ? "All quiet. Nothing running or waiting." : "");
   }
@@ -391,15 +391,17 @@ function render(state, hubDownSince) {
 
   const root = document.getElementById("machines");
   const count = state.machines.length;
+  const primaryMachine = query.has("primary") ? localPrimary : state.display?.primary ?? localPrimary;
   const primary = primaryMachine
-    ? state.machines.findIndex((machine) => machine.id === primaryMachine || machine.name.toLowerCase() === primaryMachine)
+    ? state.machines.findIndex((machine) => machine.id === primaryMachine || machine.name.toLowerCase() === primaryMachine.toLowerCase())
     : -1;
   const plan = planLayout(count, primary);
   root.style.gridTemplateColumns = plan.columns;
-  if (count === 0 && !root.firstChild) {
+  if (count) root.querySelector(".empty")?.remove();
+  if (!count && !root.querySelector(".empty")) {
     const empty = el("div", "empty");
     empty.append(
-      el("p", "", "On the computer running the hub, run “fleetboard add”, then start the hub again."),
+      el("p", "", "Open " + location.host + "/manage.html on your phone to add a machine."),
       el("p", "", "To see the display with made-up machines, add ?demo to this page's address."),
     );
     root.append(empty);
@@ -502,6 +504,8 @@ async function pair(message) {
 }
 
 let started = false;
+let activeTheme;
+const localTheme = setting("theme");
 async function tick() {
   try {
     latest = await load();
@@ -514,9 +518,11 @@ async function tick() {
     }
     hubDownSince ??= Date.now();
   }
+  const theme = query.has("theme") ? localTheme : latest?.display?.theme ?? localTheme;
+  if (started && activeTheme !== theme) return location.reload();
   if (latest && !started) {
     started = true;
-    const theme = setting("theme");
+    activeTheme = theme;
     if (theme && theme !== "default" && /^[a-z0-9-]+$/.test(theme) &&
         await stylesheet("/themes/" + theme + "/theme.css")) {
       document.documentElement.dataset.theme = theme;

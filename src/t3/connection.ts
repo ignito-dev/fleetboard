@@ -135,7 +135,8 @@ export class MachineConnection {
     const base = this.#config.url.replace(/\/+$/, "");
 
     const descriptorResponse = await fetch(`${base}/.well-known/t3/environment`, {
-      signal: AbortSignal.timeout(HTTP_TIMEOUT_MS),
+      signal: AbortSignal.any([this.#stop.signal, AbortSignal.timeout(HTTP_TIMEOUT_MS)]),
+      redirect: "error",
     });
     if (!descriptorResponse.ok) {
       return { reachedOnline: false, error: `descriptor answered ${descriptorResponse.status}` };
@@ -155,7 +156,8 @@ export class MachineConnection {
     const ticketResponse = await fetch(`${base}/api/auth/websocket-ticket/rpc`, {
       method: "POST",
       headers: { authorization: `Bearer ${this.#config.token}` },
-      signal: AbortSignal.timeout(HTTP_TIMEOUT_MS),
+      signal: AbortSignal.any([this.#stop.signal, AbortSignal.timeout(HTTP_TIMEOUT_MS)]),
+      redirect: "error",
     });
     if (ticketResponse.status === 401 || ticketResponse.status === 403) {
       return {
@@ -174,6 +176,7 @@ export class MachineConnection {
     socketUrl.searchParams.set("orchestrationProtocol", String(ORCHESTRATION_PROTOCOL_VERSION));
     socketUrl.searchParams.set("wsTicket", ticket);
 
+    this.#stop.signal.throwIfAborted();
     return this.#socketSession(socketUrl);
   }
 
