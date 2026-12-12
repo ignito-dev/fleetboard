@@ -1,0 +1,42 @@
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg);
+  font: 16px/1.5 Inter, system-ui, sans-serif;
+}
+.account { width: min(100%, 28rem); margin: 8vh auto; padding: 1.4rem; }
+.brand { display: inline-flex; align-items: center; gap: .65em; font-weight: 600; color: var(--fg); text-decoration: none; }
+.brand::before {
+  content: ""; width: .48em; height: .48em; margin: 0 .69em .69em 0; border-radius: .12em;
+  background: #adbfff; box-shadow: .64em 0 #adbfff, 0 .64em #adbfff, .64em .64em #637195;
+}
+h1, h2 { line-height: 1.16; font-weight: 600; letter-spacing: -.035em; }
+h1 { font-size: 1.95em; margin: 1em 0 .65em; }
+h2 { font-size: 1.23em; }
+p { color: var(--muted); }
+a { color: #b3c8ff; text-underline-offset: .22em; }
+label { display: block; margin: 1rem 0; font-weight: 500; font-size: .92rem; }
+input, select, button {
+  display: block; font: inherit; font-size: 1rem; color: inherit; width: 100%;
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: .64rem; padding: .76rem; min-height: 46px; margin-top: .4rem;
+}
+button { cursor: pointer; background: #bbcdff; color: #101626; border: none; font-weight: 600; margin: 1.5rem 0 1rem; }
+button:disabled { opacity: .55; }
+:focus-visible { outline: 2px solid #a6beff; outline-offset: 3px; }
+[role=alert] { color: var(--error-fg); }
+body.pair {
+  display: grid; place-items: center; min-height: 100vh; height: auto;
+  grid-template-rows: auto; overflow: auto; font-size: clamp(16px, 1.65vw, 48px);
+}
+.pair main { display: flex; align-items: center; gap: 4em; padding: 2em; max-width: 100vw; }
+.pair main div { max-width: 22em; }
+.pair img { width: min(31vw, 65vh); image-rendering: pixelated; border-radius: .5em; }
+.pair strong { font-size: 1.9em; font-weight: 600; letter-spacing: .095em; }
+.pair p { margin: .8em 0; }
+.pair a { overflow-wrap: anywhere; }
+@media (max-width: 720px), (orientation: portrait) {
+  .pair main { flex-direction: column; gap: 1.6em; text-align: center; padding: 1.3em; }
+  .pair img { width: min(65vw, 38vh); }
+  .pair h1 { margin: .45em 0; }
+}

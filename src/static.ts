@@ -19,6 +19,11 @@ export interface StaticFile {
 const PAGE_FILES: Readonly<Record<string, readonly [file: string, type: string]>> = {
   "/": ["index.html", "text/html; charset=utf-8"],
   "/wall.css": ["wall.css", "text/css; charset=utf-8"],
+  "/link.html": ["link.html", "text/html; charset=utf-8"],
+  "/link.js": ["link.js", "text/javascript; charset=utf-8"],
+  "/account.css": ["account.css", "text/css; charset=utf-8"],
+  "/api.js": ["api.js", "text/javascript; charset=utf-8"],
+  "/vendor/qr.js": ["vendor/qr.js", "text/javascript; charset=utf-8"],
   "/wall.js": ["wall.js", "text/javascript; charset=utf-8"],
   "/layout.js": ["layout.js", "text/javascript; charset=utf-8"],
   "/demo.js": ["demo.js", "text/javascript; charset=utf-8"],

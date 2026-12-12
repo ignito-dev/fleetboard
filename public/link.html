@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fleetboard · Link a display</title>
+  <link rel="stylesheet" href="/themes/default/theme.css">
+  <link rel="stylesheet" href="/account.css">
+</head>
+<body>
+  <main class="account">
+    <a class="brand" href="/">Fleetboard</a>
+    <form id="signin" hidden>
+      <h1>Sign in</h1>
+      <label hidden>Setup code from the hub terminal<input name="code" autocapitalize="characters" autocomplete="off"></label>
+      <label>Owner password<input type="password" name="password" required maxlength="256" autocomplete="current-password"></label>
+      <button>Sign in</button>
+    </form>
+    <form id="approve" hidden>
+      <h1>Link a display</h1>
+      <p>Only approve a screen you recognise. It will show machine names and thread titles.</p>
+      <label>Code on the display<input name="code" required autocapitalize="characters" autocomplete="off" maxlength="10" placeholder="XXXX XXXX"></label>
+      <label>Display name<input name="name" required maxlength="80" placeholder="Living room TV"></label>
+      <button>Link display</button>
+      <a href="/">Open wall on this device</a>
+    </form>
+    <section hidden id="done">
+      <h1>Display linked</h1>
+      <p>The wall will appear in a few seconds.</p>
+      <a href="/link.html">Link another display</a>
+    </section>
+    <p role="alert"></p>
+  </main>
+  <script type="module" src="/link.js"></script>
+</body>
+</html>

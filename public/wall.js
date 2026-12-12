@@ -2,6 +2,7 @@
 // cards whose content changed. `?demo` shows made-up machines instead, for layout work,
 // and `?demo=7` shows that many.
 
+import { api } from "/api.js";
 import { planLayout } from "/layout.js";
 
 const POLL_MS = 5000;
@@ -436,29 +437,114 @@ function render(state, hubDownSince) {
 async function load() {
   if (demo) return (await import("/demo.js")).demoState(Date.now(), Number(query.get("demo")) || 4);
   const response = await fetch("/api/state", { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
-  if (!response.ok) throw new Error(`hub answered ${response.status}`);
+  if (!response.ok) throw Object.assign(new Error("Hub unavailable"), { status: response.status });
   return response.json();
 }
 
 let latest = null;
 let hubDownSince = null;
 
+function stylesheet(url) {
+  return new Promise(resolve => {
+    const sheet = el("link");
+    sheet.rel = "stylesheet";
+    sheet.href = url;
+    sheet.onload = () => resolve(true);
+    sheet.onerror = () => resolve(false);
+    document.head.append(sheet);
+  });
+}
+
+async function pair(message) {
+  await stylesheet("/account.css");
+  document.body.className = "pair";
+  const main = el("main");
+  const info = el("div");
+  const address = el("a", "", location.host + "/link.html");
+  address.href = "/link.html";
+  const note = el("p", "", message);
+  const qr = el("img");
+  qr.alt = "Scan to link this screen";
+  qr.hidden = true;
+  const text = el("strong");
+  info.append(el("span", "brand", "Fleetboard"), el("h1", "", "Link this display"),
+    el("p", "", "Scan with your phone on the same network. Or open this address and enter the code."),
+    address, el("p"), text, note);
+  main.append(info, qr);
+  document.body.replaceChildren(main);
+  let active = false;
+  async function check() {
+    try {
+      if (active) {
+        const status = await api("link/status");
+        if (status.linked || status.owner) return location.reload();
+        active = status.pending;
+      }
+      if (!active) {
+        const { default: qrcode } = await import("/vendor/qr.js");
+        const { code, linked } = await api("link/start", {});
+        if (linked) return location.reload();
+        const matrix = qrcode(0, "M");
+        matrix.addData(address.href + "#" + code);
+        matrix.make();
+        qr.src = matrix.createDataURL(10);
+        qr.hidden = false;
+        text.textContent = code.slice(0, 4) + " " + code.slice(4);
+        active = true;
+      }
+      note.textContent = message || "Codes renew every 10 minutes.";
+    } catch {
+      note.textContent = "Waiting for the hub to reconnect…";
+    }
+    setTimeout(check, 1500);
+  }
+  check();
+}
+
+let started = false;
 async function tick() {
   try {
     latest = await load();
     hubDownSince = null;
-  } catch {
+  } catch (error) {
+    if (error.status === 401) {
+      // A theme can own the entire screen. Discard it and all its state on revocation.
+      if (started) return location.reload();
+      return pair();
+    }
     hubDownSince ??= Date.now();
   }
-  render(latest, hubDownSince);
+  if (latest && !started) {
+    started = true;
+    const theme = setting("theme");
+    if (theme && theme !== "default" && /^[a-z0-9-]+$/.test(theme) &&
+        await stylesheet("/themes/" + theme + "/theme.css")) {
+      document.documentElement.dataset.theme = theme;
+      import("/themes/" + theme + "/theme.js").catch(() => {});
+    }
+    addEventListener("resize", () => render(latest, hubDownSince));
+    render(latest, hubDownSince);
+    document.fonts?.ready.then(() => {
+      drawn.clear();
+      document.getElementById("machines").replaceChildren();
+      render(latest, hubDownSince);
+    });
+  } else {
+    render(latest, hubDownSince);
+  }
   setTimeout(tick, POLL_MS);
 }
 
-addEventListener("resize", () => render(latest, hubDownSince));
-// A theme's font changes line heights, so fit the thread lists again once it has loaded.
-document.fonts?.ready.then(() => {
-  drawn.clear();
-  document.getElementById("machines").replaceChildren();
-  render(latest, hubDownSince);
-});
-tick();
+async function start() {
+  if (!demo && location.hash.startsWith("#link=")) {
+    const token = location.hash.slice(6);
+    history.replaceState(null, "", location.pathname + location.search);
+    try {
+      await api("link/redeem", { token });
+    } catch (error) {
+      return pair(error.message);
+    }
+  }
+  tick();
+}
+start();

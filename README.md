@@ -18,7 +18,8 @@ the display with made-up machines.
 
 ```sh
 npx fleetboard add        # add a machine to watch
-npx fleetboard --lan      # let a TV or tablet on your network open the display
+npx fleetboard --local    # restrict access to this computer
+npx fleetboard password   # reset the owner password and sign out all owner sessions
 npx fleetboard --help
 ```
 
@@ -53,11 +54,17 @@ summaries. Treat the file like a password file; the hub creates it readable by y
 
 ## Put it on a screen
 
-Start the hub with `--lan` and open the address it prints in any browser, full screen. On a
-Fire TV stick or a tablet, a kiosk browser app pointed at that address works well.
+Open the printed setup address and enter the setup code to set an owner password.
+On a TV or tablet, open the hub’s network address in a kiosk browser. Scan the QR code
+on your phone, sign in, check the code matches the display, then name and approve it.
+If the phone uses a different route to the hub, open `/link.html` on the address it can
+reach and type the code. Unused codes expire after ten minutes. A linked display stays
+linked across restarts. Subsequent starts print a single-use link for a local display.
 
-Without `--lan` only the computer running the hub can open the display. The hub has no
-sign-in yet and the display lists thread titles, so open it up only on a network you trust.
+The hub listens on the network by default and serves plain HTTP. Use a trusted network,
+an encrypted private connection or a TLS reverse proxy that preserves the Host header.
+Keep setup codes and startup links private. Only install themes you trust, as their scripts
+run on the same origin as the owner pages.
 
 A card's border is a quiet green while agents work on that machine. It turns amber and
 breathes slowly when a thread waits on you, and turns red and beats twice when one failed.
@@ -114,19 +121,18 @@ the agent can see its own work.
 | Option              | Environment          | Default                       | Meaning                        |
 | ------------------- | -------------------- | ----------------------------- | ------------------------------ |
 | `--port`            | `FLEETBOARD_PORT`    | `8787`                        | Port to listen on              |
-| `--host`, `--lan`   | `FLEETBOARD_HOST`    | `127.0.0.1`                   | Interface to listen on         |
+| `--host`, `--local`   | `FLEETBOARD_HOST`    | `0.0.0.0`                     | Interface to listen on         |
 |                     | `FLEETBOARD_HOME`    | `~/.fleetboard`               | Your machine list and themes   |
 |                     | `FLEETBOARD_CONFIG`  | `<home>/machines.json`        | Path to the machine list       |
 
-The summary the display reads is at `/api/state`.
+A linked browser or signed-in owner can read the summary at `/api/state`.
 
 ## Status
 
 Working: the connection to each machine, the status rules, an hour of load and worker
 history, the wall display and its themes, and the `fleetboard` command.
 
-Not built yet: publishing to npm, a page for adding machines, sign-in and display linking
-by QR code, a theme picker, the Fire TV and tablet apps, and the container image.
+Not built yet: publishing to npm, a page for adding machines, a theme picker, the Fire TV and tablet apps, and the container image.
 
 ## Development
 

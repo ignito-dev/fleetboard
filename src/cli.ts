@@ -7,6 +7,7 @@ import { createInterface } from "node:readline/promises";
 import { Writable } from "node:stream";
 import { parseArgs } from "node:util";
 
+import { changePassword } from "./auth.ts";
 import { HOME, MACHINES_PATH, packagePath, USER_THEMES } from "./home.ts";
 import { startHub } from "./hub.ts";
 import { loadMachines, probeMachine, saveMachine } from "./machines.ts";
@@ -16,10 +17,11 @@ import { listThemes } from "./static.ts";
 const HELP = `Fleetboard: a wall display for your T3 Code machines.
 
   fleetboard                 Start the hub, then open the address it prints
-      --lan                  Let other devices on your network open it (a TV, a tablet)
+      --local                Listen only on this computer
       --port <number>        Port to listen on (default 8787)
-      --host <address>       Interface to listen on (default 127.0.0.1)
+      --host <address>       Interface to listen on (default 0.0.0.0)
 
+  fleetboard password        Set a new owner password and sign out all owners
   fleetboard add             Add a machine to watch; asks for its address and a read-only token
       --url <address>        The machine's T3 Code address, such as http://mac-mini.local:3773
       --name <name>          Name to show on the wall (default: the machine's own)
@@ -43,7 +45,7 @@ const { values, positionals } = parseArgs({
   options: {
     help: { type: "boolean", short: "h" },
     version: { type: "boolean", short: "v" },
-    lan: { type: "boolean" },
+    local: { type: "boolean" },
     port: { type: "string" },
     host: { type: "string" },
     url: { type: "string" },
@@ -63,8 +65,7 @@ async function version(): Promise<string> {
 
 async function start(): Promise<void> {
   const machines = await loadMachines();
-  // Loopback unless asked: the hub has no sign-in yet, and it lists thread titles.
-  const host = values.host ?? process.env.FLEETBOARD_HOST ?? (values.lan ? "0.0.0.0" : "127.0.0.1");
+  const host = values.local ? "127.0.0.1" : values.host ?? process.env.FLEETBOARD_HOST ?? "0.0.0.0";
   const hub = await startHub({ machines, host, port: Number(values.port ?? process.env.FLEETBOARD_PORT ?? 8787) });
 
   const local = `http://127.0.0.1:${hub.port}`;
@@ -83,12 +84,15 @@ async function start(): Promise<void> {
       ? `  Machines   ${machines.length}, from ${MACHINES_PATH}`
       : `  Machines   none yet. Add one with: fleetboard add`,
   );
-  console.log(`  Display    ${host === "127.0.0.1" || open ? local : `http://${host}:${hub.port}`}`);
-  for (const address of others) console.log(`             ${address}  (from other devices)`);
-  if (!open && host === "127.0.0.1") {
-    console.log(`             Only this computer can open it. Start with --lan to show it on a TV or tablet.`);
+  const address = host === "127.0.0.1" || open ? local : "http://" + (host.includes(":") ? "[" + host + "]" : host) + ":" + hub.port;
+  console.log(`  Display    ${address}`);
+  for (const other of others) console.log(`             ${other}  (from other devices)`);
+  if (hub.setup) {
+    console.log(`  Set up     ${address}/link.html   Setup code: ${hub.setup}`);
+  } else {
+    console.log(`  Link once  ${address}/#link=${hub.shortcut}  (valid for 10 minutes)`);
   }
-  console.log(`  Preview    ${local}/?demo  (made-up machines)`);
+  console.log(`  Preview    ${address}/?demo  (made-up machines)`);
   console.log(`  Themes     ${themes.join(", ")}`);
   console.log(`             Add ?theme=<name> to the address. The display remembers it.\n`);
 
@@ -97,7 +101,7 @@ async function start(): Promise<void> {
   }
 }
 
-async function add(): Promise<void> {
+async function promptUser(): Promise<void> {
   let hidden = false;
   const output = new Writable({
     write(chunk, _encoding, done) {
@@ -105,12 +109,13 @@ async function add(): Promise<void> {
       done();
     },
   });
-  const prompt = createInterface({ input: process.stdin, output, terminal: process.stdin.isTTY === true });
+  const prompt = createInterface({ historySize: 0, input: process.stdin, output, terminal: process.stdin.isTTY === true });
   const ask = async (question: string, secret = false) => {
     const answer = prompt.question(question);
     hidden = secret;
     try {
-      return (await answer).trim();
+      const value = await answer;
+      return secret ? value : value.trim();
     } finally {
       if (secret) {
         hidden = false;
@@ -120,6 +125,13 @@ async function add(): Promise<void> {
   };
 
   try {
+    if (command === "password") {
+      const password = await ask("New owner password: ", true);
+      if (password !== await ask("Confirm password: ", true)) throw new Error("Passwords did not match.");
+      await changePassword(password);
+      console.log("Password updated. Sign in again on your phone.");
+      return;
+    }
     const url = (values.url ?? (await ask("Address of the T3 Code machine (such as http://mac-mini.local:3773): "))).replace(/\/+$/, "");
     if (!/^https?:\/\//.test(url)) throw new Error(`"${url}" is not an address. It should start with http:// or https://.`);
     const name = values.name ?? (process.stdin.isTTY ? await ask("Name to show on the wall (Enter for the machine's own): ") : "");
@@ -180,7 +192,7 @@ async function shot(): Promise<void> {
 }
 
 const command = positionals[0] ?? "start";
-const commands: Record<string, () => Promise<void>> = { start, add, themes, shot };
+const commands: Record<string, () => Promise<void>> = { start, add: promptUser, password: promptUser, themes, shot };
 
 try {
   if (values.help) console.log(HELP);
