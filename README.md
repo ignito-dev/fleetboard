@@ -39,9 +39,9 @@ Use **Open wall** on the hub or the address marked **from other devices** on ano
 
 - **Phone, tablet or computer** — When prompted, name the display, enter the owner
   password and select **Link and open wall**. On mobile, tap the banner to add it to your home screen.
-- **TV** — [Build the Android TV, Fire TV or Samsung Tizen app](https://github.com/ignito-dev/fleetboard/blob/main/apps/README.md)
-  or open `/?tv` on the hub in a TV browser. Scan the QR code with your phone and tap **Link TV**.
-  The guide includes a prompt to build an app for another TV model.
+- **TV** — [Download the APK for Android TV or Fire TV (Fire OS)](https://github.com/ignito-dev/fleetboard/releases/download/v0.2.0/fleetboard-0.2.0.apk),
+  follow the [TV guide for Samsung Tizen and other models](https://github.com/ignito-dev/fleetboard/blob/main/apps/README.md),
+  or open `/?tv` in a TV browser. Scan the QR code with your phone and tap **Link TV**.
 
 ## 4. Customize the wall
 

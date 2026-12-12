@@ -4,18 +4,29 @@
 Keep the TV, phone and hub on the same trusted network. For a quick test, open the
 hub address with `/?tv` at the end in your TV browser.
 
-To build an app, get the source first. Start each build from the repository root.
+## Android TV and Fire TV
+
+[Download the signed APK](https://github.com/ignito-dev/fleetboard/releases/download/v0.2.0/fleetboard-0.2.0.apk)
+and sideload it on Android TV, Fire OS or an Android tablet. If your TV is connected
+to ADB, run `adb install -r fleetboard-0.2.0.apk` from your downloads folder.
+Fire TV devices running Vega OS need a different app.
+
+[Link the TV](#link-the-tv). Press **Menu** or **Back** to change hubs. On a tablet,
+sign in with the owner password and long-press the wall to open settings.
+
+## Build from source
+
+Start each build from the repository root.
 
 ```sh
 git clone https://github.com/ignito-dev/fleetboard.git
 cd fleetboard
 ```
 
-## Android TV and Fire TV
+### Android TV and Fire TV debug build
 
 Use JDK 17 or 21 and the Android SDK with Platform 36, Build Tools 35.0.0 and
-Platform Tools. Set `ANDROID_HOME` to the SDK folder. This app also works on Android
-tablets and Fire OS devices. Fire TV devices running Vega OS need a different app.
+Platform Tools. Set `ANDROID_HOME` to the SDK folder.
 
 ```sh
 cd apps/android
@@ -29,10 +40,10 @@ already connected to ADB, run this from the same folder.
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Press **Menu** or **Back** to change hubs. On a tablet, sign in with the owner
-password and long-press the wall to open settings.
+Switching between the debug build and signed release requires uninstalling the
+previous app and linking the display again.
 
-## Samsung Tizen
+### Samsung Tizen
 
 The widget targets Tizen 5.5 and was tested on The Frame LS03T.
 
