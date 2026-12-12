@@ -39,7 +39,8 @@ Use **Open wall** on the hub or the address marked **from other devices** on ano
 
 - **Phone, tablet or computer** — When prompted, name the display, enter the owner
   password and select **Link and open wall**. On mobile, tap the banner to add it to your home screen.
-- **TV** — Append `/?tv` to the hub address. Scan the QR code with your phone,
+- **TV** — Use the [Android, Fire TV or Samsung app](apps/README.md) with a discovery-enabled
+  hub, or append `/?tv` to the hub address in a browser. Scan the QR code with your phone,
   check the code, name the display and tap **Link TV**.
 
 ## 4. Pick a theme

@@ -10,6 +10,7 @@ import { parseArgs } from "node:util";
 
 import { changePassword } from "./auth.ts";
 import { HOME, MACHINES_PATH, packagePath, USER_THEMES } from "./home.ts";
+import { discover } from "./discover.ts";
 import { startHub } from "./hub.ts";
 import { loadMachines, updateMachine } from "./machines.ts";
 import { shoot, STANDARD_VIEWS, type View } from "./shot.ts";
@@ -18,7 +19,8 @@ import { listThemes } from "./static.ts";
 const HELP = `Fleetboard: a wall display for your T3 Code machines.
 
   fleetboard                 Start the hub, then open the address it prints
-      --local                Listen only on this computer
+      --local                Listen only on this computer and disable discovery
+      --no-discovery         Do not advertise the hub to TV apps
       --port <number>        Port to listen on (default 8787)
       --host <address>       Interface to listen on (default 0.0.0.0)
 
@@ -48,6 +50,7 @@ const { values, positionals } = parseArgs({
     help: { type: "boolean", short: "h" },
     version: { type: "boolean", short: "v" },
     local: { type: "boolean" },
+    "no-discovery": { type: "boolean" },
     port: { type: "string" },
     host: { type: "string" },
     url: { type: "string" },
@@ -71,6 +74,7 @@ async function start(): Promise<void> {
   const host = values.local ? "127.0.0.1" : values.host ?? process.env.FLEETBOARD_HOST ?? "0.0.0.0";
   const hub = await startHub({ machines, machinePath: MACHINES_PATH, host, port: Number(values.port ?? process.env.FLEETBOARD_PORT ?? 8787) });
 
+  const stopDiscovery = values.local || values["no-discovery"] ? null : discover(hub.address, hub.port);
   const local = `http://127.0.0.1:${hub.port}`;
   const open = host === "0.0.0.0" || host === "::";
   const others = open
@@ -101,7 +105,10 @@ async function start(): Promise<void> {
   console.log(`             Preview a theme with ?demo&theme=<name>.\n`);
 
   for (const signal of ["SIGINT", "SIGTERM"] as const) {
-    process.on(signal, () => void hub.close().then(() => process.exit(0)));
+    process.once(signal, () => {
+      stopDiscovery?.();
+      void hub.close().then(() => process.exit(0));
+    });
   }
 }
 

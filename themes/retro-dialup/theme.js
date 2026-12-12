@@ -20,8 +20,8 @@ const assistant = `
 
 function tip(summary, machines, choice) {
   if (summary.querySelector('.badge[data-tone="error"]')) return "Psst! I can’t get the hub on the line. Is it still there?";
-  const waiting = Number(summary.querySelector(".hero b")?.textContent);
-  const working = Number(summary.querySelector(".fact b")?.textContent);
+  const waiting = Number((summary.querySelector(".hero b") || {}).textContent);
+  const working = Number((summary.querySelector(".fact b") || {}).textContent);
   const messages = [];
   if (waiting) {
     messages.push(`I found ${waiting} ${waiting === 1 ? "thread that needs" : "threads that need"} you! Shall I save a note for you?`);
@@ -35,7 +35,7 @@ function tip(summary, machines, choice) {
     messages.push(`Ooh! ${volume} on ${name} is ${disk.firstElementChild.style.width} full. Time to dust off the floppies?`);
   }
   if (working) messages.push(`${working} ${working === 1 ? "agent is" : "agents are"} working! I’m saving a seat for you.`);
-  return messages[Math.floor(choice * messages.length)] ??
+  return messages[Math.floor(choice * messages.length)] ||
     (machines.childElementCount ? "All quiet! I’ll just spin down for a bit." : "No machines yet! I’ll save you a spot.");
 }
 

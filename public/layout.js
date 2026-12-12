@@ -11,7 +11,7 @@ export function threadPage(rows, attention, capacity, previous, now) {
   const size = capacity - pinned;
   const pages = Math.ceil((rows.length - pinned) / size);
   const advance = !previous || now >= previous.nextAt;
-  const page = advance ? ((previous?.page ?? -1) + 1) % pages : previous.page % pages;
+  const page = advance ? ((previous ? previous.page : -1) + 1) % pages : previous.page % pages;
   // Overlap the preceding page when the last group would leave empty slots.
   const start = Math.min(pinned + page * size, rows.length - size);
   const visible = rows.slice(0, pinned).concat(rows.slice(start, start + size));

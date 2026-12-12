@@ -516,7 +516,7 @@ function visitor(t) {
 
 function readWall() {
   const alerts = [];
-  const hub = document.querySelector('#summary .badge[data-tone="error"]')?.textContent;
+  const hub = (document.querySelector('#summary .badge[data-tone="error"]') || {}).textContent;
   const machines = document.querySelectorAll(".card");
   let online = 0;
   for (const machine of machines) {
@@ -536,7 +536,7 @@ function readWall() {
   }
   const failed = alerts.filter((a) => a.failed).length;
   const waiting = alerts.length - failed;
-  const working = Number(document.querySelector("#summary .fact b")?.textContent) || 0;
+  const working = Number((document.querySelector("#summary .fact b") || {}).textContent) || 0;
   fleet = { alerts, failed, waiting, working, hub, online, total: machines.length };
   const parts = [];
   if (failed) parts.push(["failed", failed + " failed"]);
@@ -589,7 +589,7 @@ function tell(time, scene) {
   if (speaking === words + detail) return;
   speaking = words + detail;
   const label = document.createElement("b");
-  label.className = hub || a?.failed ? "failed" : "";
+  label.className = hub || (a && a.failed) ? "failed" : "";
   label.textContent = words;
   const story = document.createElement("span");
   story.textContent = detail;
@@ -824,7 +824,7 @@ function paint(t, scene) {
 let audio, volume;
 function purr() {
   if (!window.AudioContext) return;
-  audio ??= new AudioContext();
+  if (!audio) audio = new AudioContext();
   audio.resume().catch(() => {});
   volume = audio.createGain();
   volume.connect(audio.destination);
@@ -874,13 +874,13 @@ let frame,
   released = null,
   origin = 0;
 function draw(now) {
-  const time = still ?? now / 1000;
+  const time = still != null ? still : now / 1000;
   // Once every three minutes the whole sky comes close. Holding calls it early.
   let scene = calm.matches && still === null ? 0 : (time - origin) % 180;
   if (scene >= 53) scene = 0;
   if (!fleet.working && !fleet.alerts.length && !fleet.hub) scene = 41;
   if (called !== null) {
-    const elapsed = (released ?? time) - called;
+    const elapsed = (released != null ? released : time) - called;
     const since = released === null ? 0 : time - released;
     const linger = elapsed >= 7 ? max(0, 9.25 - elapsed) : 0;
     if (released !== null && (calm.matches || since >= 3 + linger)) {

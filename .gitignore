@@ -4,3 +4,15 @@ fleetboard-shots/
 *.tgz
 # Machine addresses and read tokens live here; never commit them.
 data/
+
+# Local TV builds and signing material
+apps/android/.gradle/
+apps/android/.kotlin/
+apps/android/local.properties
+apps/**/build/
+*.keystore
+*.jks
+*.p12
+*.wgt
+*.apk
+apps/samsung/widget/.buildResult/

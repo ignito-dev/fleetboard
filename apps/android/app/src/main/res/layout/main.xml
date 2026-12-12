@@ -1,0 +1,26 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent">
+    <WebView android:id="@+id/wall" android:layout_width="match_parent" android:layout_height="match_parent"/>
+    <ScrollView android:id="@+id/panel" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:background="#0a0a0b" android:fillViewport="true" android:paddingLeft="24dp" android:paddingRight="24dp">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:gravity="center" android:paddingTop="20dp" android:paddingBottom="20dp">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="Fleetboard" android:textSize="32sp" android:fontFamily="sans-serif-medium"
+                android:drawableStart="@mipmap/ic_launcher" android:drawablePadding="8dp" android:gravity="center_vertical"/>
+            <TextView android:id="@+id/status" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:gravity="center" android:layout_marginTop="12dp" android:layout_marginBottom="12dp"
+                android:accessibilityLiveRegion="polite" android:textColor="#c4c4cf" android:textSize="16sp"/>
+            <LinearLayout android:orientation="vertical" android:layout_width="@dimen/panel_width" android:layout_height="wrap_content">
+                <Button android:id="@+id/connect" style="@style/Action" android:text="Open wall"/>
+                <Button android:id="@+id/search" style="@style/Action" android:text="Find a hub"/>
+                <Button android:id="@+id/manual" style="@style/Action" android:text="Enter address"/>
+                <EditText android:id="@+id/address" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:inputType="textUri" android:imeOptions="actionGo" android:singleLine="true"
+                    android:hint="http://host:8787" android:visibility="gone" android:minHeight="48dp"/>
+                <Button android:id="@+id/save" style="@style/Action" android:text="Connect" android:visibility="gone"/>
+                <Button android:id="@+id/forget" style="@style/Action" android:text="Forget this hub"/>
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+</FrameLayout>

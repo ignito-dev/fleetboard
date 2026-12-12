@@ -1,9 +1,9 @@
 // Made-up machines for working on the display without a hub: `/?demo`. The page labels the
 // result "Demo data". Values are seeded, so two loads draw the same picture.
 
-const MINUTE = 60_000;
+const MINUTE = 60000;
 const SAMPLES = 240;
-const STEP = 15_000;
+const STEP = 15000;
 
 function random(seed) {
   let state = seed;
@@ -62,7 +62,7 @@ function recent(now, project, titles) {
 }
 
 function machine(now, id, name, phase, load, threads, series, extra = {}) {
-  const last = (key) => series[key].findLast((value) => value != null);
+  const last = (key) => series[key].slice().reverse().find((value) => value != null);
   return {
     id,
     name,

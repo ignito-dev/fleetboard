@@ -44,3 +44,7 @@ body.pair {
   .pair main img { width: min(65vw, 38vh); }
   .pair h1 { margin: .45em 0; }
 }
+@supports not (width: min(30vw, 60vh)) {
+  body.pair { font-size: 1.65vw; }
+  .pair main img { width: 31vw; margin-left: 4em; }
+}

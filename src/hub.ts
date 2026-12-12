@@ -14,6 +14,7 @@ import { summarizeMachine } from "./summary.ts";
 import { MachineConnection, type MachineConfig } from "./t3/connection.ts";
 
 export interface Hub {
+  readonly address: string;
   readonly setup: string | null;
   readonly shortcut: string | null;
   readonly port: number;
@@ -130,6 +131,10 @@ export async function startHub(options: Options): Promise<Hub> {
         return json(await auth.post(path, request, response, body));
       }
       if (request.method !== "GET") throw new HttpError(405, "Method not allowed.");
+      if (path === "/.well-known/fleetboard") {
+        response.setHeader("Access-Control-Allow-Origin", "*");
+        return json({ fleetboard: 1, address: request.socket.localAddress?.replace(/^::ffff:/, ""), port: request.socket.localPort });
+      }
       const id = url.searchParams.get("theme");
       if (path === "/" && id) {
         const theme = await resolveTheme(id, options.builtInOnly);
@@ -204,6 +209,7 @@ export async function startHub(options: Options): Promise<Hub> {
   return {
     setup: auth.setup,
     shortcut: auth.shortcut,
+    address: (server.address() as AddressInfo).address,
     port: (server.address() as AddressInfo).port,
     async close() {
       closed = true;

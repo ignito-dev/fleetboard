@@ -344,3 +344,16 @@ body.installable { padding-top: 52px; }
   .title { order: 3; flex: 0 0 100%; white-space: normal; }
   .meta { order: 4; flex: 0 0 100%; max-width: none; }
 }
+
+/* Older TV engines have grid gap but no flex gap, inset or CSS math functions. */
+@supports not (width: clamp(1px, 2vw, 3px)) {
+  :root { font-size: 1.12vw; }
+  #summary > * + * { margin-left: 1.35rem; }
+  .hero b, .name .dot, .chip b, .state .dot { margin-right: .5rem; }
+  .thread > * + *, .chip + .chip { margin-left: .6rem; }
+  .card[data-alert]::after {
+    top: calc(-1 * var(--edge)); bottom: calc(-1 * var(--edge));
+    left: calc(-1 * var(--edge)); right: calc(-1 * var(--edge));
+    --ring-attention-width: 2px; --ring-failed-width: 3px;
+  }
+}

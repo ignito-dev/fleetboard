@@ -2,9 +2,17 @@
 // cards whose content changed. `?demo` shows made-up machines instead, for layout work,
 // and `?demo=7` shows that many.
 
-import { api } from "/api.js";
+import { api, timeoutSignal } from "/api.js";
 import { offerInstall } from "/install.js";
 import { planLayout, threadPage } from "/layout.js";
+
+// Chromium 69 on Tizen 5.5 predates replaceChildren, including in custom themes.
+if (!Element.prototype.replaceChildren) {
+  Element.prototype.replaceChildren = function (...children) {
+    this.textContent = "";
+    this.append(...children);
+  };
+}
 
 const POLL_MS = 5000;
 const FETCH_TIMEOUT_MS = 4000;
@@ -23,9 +31,9 @@ function setting(name) {
       else localStorage.removeItem(key);
       return value;
     }
-    return localStorage.getItem(key) ?? "";
+    return localStorage.getItem(key) || "";
   } catch {
-    return query.get(name) ?? "";
+    return query.get(name) || "";
   }
 }
 
@@ -83,8 +91,8 @@ const plural = (count, one, many) => (count === 1 ? one : many);
 
 function sparkline(history, key, options = {}) {
   const box = el("div", "spark");
-  const times = history?.t ?? [];
-  const values = history?.[key] ?? [];
+  const times = history ? history.t : [];
+  const values = history ? history[key] : [];
   if (times.length < 2 || values.every((value) => value == null)) {
     box.append(el("div", "spark-empty", "Collecting…"));
     return box;
@@ -92,7 +100,7 @@ function sparkline(history, key, options = {}) {
 
   const start = times[0];
   const range = times[times.length - 1] - start || 1;
-  const top = options.max ?? Math.max(4, ...values.map((value) => value ?? 0)) + 1;
+  const top = options.max != null ? options.max : Math.max(4, ...values.map((value) => value || 0)) + 1;
   const x = (index) => +(((times[index] - start) / range) * 100).toFixed(2);
   // Two units of headroom top and bottom keep the stroke inside the box.
   const y = (value) => +(2 + (1 - Math.min(value, top) / top) * 96).toFixed(2);
@@ -161,7 +169,7 @@ function storageTile(load) {
   const top = el("div", "tile-top");
   top.append(el("span", "", "Storage"), el("span", "", ""));
   const list = el("div", "volumes");
-  const disks = load?.disks ?? [];
+  const disks = load ? load.disks : [];
   const fullest = Math.max(-1, ...disks.map((disk) => disk.usedPercent));
   for (const disk of disks.slice(0, 3)) {
     // A short card shows only the fullest disk.
@@ -223,7 +231,7 @@ function tiles(machine) {
 // ---- Threads ----
 
 function threadRow(thread, now, completed = false) {
-  const state = completed ? { label: "Done", tone: "muted" } : (STATES[thread.status] ?? STATES.working);
+  const state = completed ? { label: "Done", tone: "muted" } : (STATES[thread.status] || STATES.working);
   const row = el("li", "thread");
   row.dataset.tone = state.tone;
   if (completed) row.dataset.completed = "";
@@ -234,12 +242,12 @@ function threadRow(thread, now, completed = false) {
   label.append(dot, el("span", "", state.label));
 
   // On one line there is room for the error or the context, not both; the error matters more.
-  const meta = thread.error ?? [thread.project, thread.model, thread.branch].filter(Boolean).join(" · ");
+  const meta = thread.error || [thread.project, thread.model, thread.branch].filter(Boolean).join(" · ");
   row.append(
     label,
     el("div", "title", thread.title),
     el("div", "meta", meta),
-    el("div", "age", span(now - Date.parse(thread.since ?? ""))),
+    el("div", "age", span(now - Date.parse(thread.since || ""))),
   );
   return row;
 }
@@ -329,7 +337,7 @@ function card(machine, now, place, completed) {
     chips.append(chip(working, "working"));
     if (unread > 0) chips.append(chip(unread, "done, unread"));
   } else {
-    const label = el("span", "chip", PHASES[machine.phase] ?? machine.phase);
+    const label = el("span", "chip", PHASES[machine.phase] || machine.phase);
     if (machine.lastSeenAt) label.append(el("span", "seen", `· last seen ${span(now - machine.lastSeenAt)} ago`));
     if (blocked) label.dataset.tone = "error";
     chips.append(label);
@@ -353,8 +361,8 @@ function card(machine, now, place, completed) {
 // ---- Summary bar ----
 
 function summary(state, hubDownSince) {
-  const now = state?.generatedAt ?? Date.now();
-  const machines = state?.machines ?? [];
+  const now = state ? state.generatedAt : Date.now();
+  const machines = state ? state.machines : [];
   const online = machines.filter((machine) => machine.phase === "online");
   const attention = online.reduce((sum, machine) => sum + machine.counts.attention, 0);
   const working = online.reduce((sum, machine) => sum + machine.counts.working, 0);
@@ -379,7 +387,7 @@ function summary(state, hubDownSince) {
   ];
 
   const longest = Math.max(0, ...machines.map((machine) => {
-    const times = machine.history?.t ?? [];
+    const times = machine.history ? machine.history.t : [];
     return times.length > 1 ? times[times.length - 1] - times[0] : 0;
   }));
   parts.push(el("span", "spacer"));
@@ -408,14 +416,16 @@ function render(state, hubDownSince, now = performance.now()) {
 
   const root = document.getElementById("machines");
   const count = state.machines.length;
-  const primaryMachine = query.has("primary") ? localPrimary : state.display?.primary ?? localPrimary;
+  const savedPrimary = state.display && state.display.primary;
+  const primaryMachine = query.has("primary") || savedPrimary == null ? localPrimary : savedPrimary;
   const primary = primaryMachine
     ? state.machines.findIndex((machine) => machine.id === primaryMachine || machine.name.toLowerCase() === primaryMachine.toLowerCase())
     : -1;
   const plan = planLayout(count, primary);
   root.style.gridTemplateColumns = plan.columns;
-  if (count) root.querySelector(".empty")?.remove();
-  if (!count && !root.querySelector(".empty")) {
+  const emptyMessage = root.querySelector(".empty");
+  if (count && emptyMessage) emptyMessage.remove();
+  if (!count && !emptyMessage) {
     const empty = el("div", "empty");
     empty.append(
       el("p", "", "Open " + location.host + "/manage.html on your phone to add a machine."),
@@ -434,12 +444,12 @@ function render(state, hubDownSince, now = performance.now()) {
     const place = plan.cards[index];
     const key = `${JSON.stringify(machine)}|${minute}|${size}|${JSON.stringify(place)}`;
     const previous = drawn.get(machine.id);
-    if (previous?.key === key && previous.node.isConnected && (!previous.rotation || now < previous.rotation.nextAt)) return;
-    const completed = !stacked.matches && machine.phase === "online" ? machine.completed ?? [] : [];
+    if (previous && previous.key === key && previous.node.isConnected && (!previous.rotation || now < previous.rotation.nextAt)) return;
+    const completed = !stacked.matches && machine.phase === "online" ? machine.completed || [] : [];
     const node = card(machine, state.generatedAt, place, completed);
-    if (previous?.node.isConnected) previous.node.replaceWith(node);
-    else root.insertBefore(node, root.children[index] ?? null);
-    const entry = { key, node, rotation: previous?.rotation };
+    if (previous && previous.node.isConnected) previous.node.replaceWith(node);
+    else root.insertBefore(node, root.children[index] || null);
+    const entry = { key, node, rotation: previous && previous.rotation };
     drawn.set(machine.id, entry);
     fresh.push([entry, machine, completed]);
   });
@@ -460,7 +470,7 @@ function render(state, hubDownSince, now = performance.now()) {
 
 async function load() {
   if (demo) return (await import("/demo.js")).demoState(Date.now(), Number(query.get("demo")) || 4);
-  const response = await fetch("/api/state", { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+  const response = await fetch("/api/state", { signal: timeoutSignal(FETCH_TIMEOUT_MS) });
   if (!response.ok) throw Object.assign(new Error("Hub unavailable"), { status: response.status });
   return response.json();
 }
@@ -496,7 +506,7 @@ async function linkDisplay(message = "") {
     button.disabled = true;
     error.textContent = "";
     try {
-      await api("link/password", Object.fromEntries(new FormData(form)));
+      await api("link/password", { name: form.elements.name.value, password: form.elements.password.value });
       form.reset();
       location.reload();
     } catch (err) {
@@ -506,8 +516,8 @@ async function linkDisplay(message = "") {
     }
   };
   const status = await api("link/status").catch(() => null);
-  if (status?.owner || status?.linked) return location.reload();
-  if (status?.setup) {
+  if (status && (status.owner || status.linked)) return location.reload();
+  if (status && status.setup) {
     main.querySelector("h1").textContent = "Set up Fleetboard";
     form.replaceWith(el("p", "", "Use the setup code from the hub terminal to create your owner password first."));
     const setup = main.querySelector("a");
@@ -574,9 +584,10 @@ async function tick() {
       if (started) return location.reload();
       return linkDisplay();
     }
-    hubDownSince ??= Date.now();
+    if (!hubDownSince) hubDownSince = Date.now();
   }
-  const theme = query.has("theme") ? localTheme : latest?.display?.theme ?? localTheme;
+  const savedTheme = latest && latest.display && latest.display.theme;
+  const theme = query.has("theme") || savedTheme == null ? localTheme : savedTheme;
   if (started && activeTheme !== theme) return location.reload();
   if (latest && !started) {
     started = true;
@@ -588,7 +599,7 @@ async function tick() {
     }
     addEventListener("resize", () => render(latest, hubDownSince));
     render(latest, hubDownSince);
-    document.fonts?.ready.then(() => {
+    if (document.fonts) document.fonts.ready.then(() => {
       drawn.clear();
       document.getElementById("machines").replaceChildren();
       render(latest, hubDownSince);
@@ -600,6 +611,14 @@ async function tick() {
 }
 
 async function start() {
+  if (tv && query.has("samsung")) {
+    addEventListener("keydown", event => {
+      if (event.keyCode === 10009 || event.keyCode === 27 || event.keyCode === 13) {
+        event.preventDefault();
+        history.back();
+      }
+    });
+  }
   if (!demo && !tv) offerInstall(() => {
     if (!started) return;
     drawn.clear();

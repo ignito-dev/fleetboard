@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1920">
+  <title>Fleetboard</title>
+  <link rel="stylesheet" href="launcher.css">
+</head>
+<body>
+  <main>
+    <header><img src="icon.png" alt="">Fleetboard</header>
+    <h1 id="title">Finding your hub</h1>
+    <p id="message" role="status">Looking on your local network…</p>
+    <form novalidate>
+      <input id="address" aria-label="Hub address" type="url" placeholder="http://host:8787" autocomplete="off" hidden>
+      <button id="open" type="button" hidden>Open wall</button>
+      <button id="search" type="button" hidden>Find a hub</button>
+      <button id="manual" type="button">Enter address</button>
+      <button id="forget" type="button" hidden>Forget address</button>
+    </form>
+    <footer>↑ ↓ &nbsp; Move &nbsp; · &nbsp; OK &nbsp; Select &nbsp; · &nbsp; Return &nbsp; Back</footer>
+  </main>
+  <script src="hub.js"></script>
+  <script src="launcher.js"></script>
+</body>
+</html>
