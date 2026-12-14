@@ -71,6 +71,7 @@ test("old links redirect to clean URLs and Manage still requires owner sign-in",
   for (const [from, to] of [
     ["/link.html?manage", "/link?manage"], ["/manage.html", "/manage"], ["/index.html?tv", "/?tv"],
     ["/manage", "/link?manage"],
+    ["/index.html?tag=a%26b&tag=c", "/?tag=a%26b&tag=c"],
   ]) {
     const res = await fetch(root + from, { redirect: "manual" });
     assert.equal(res.headers.get("location"), to);

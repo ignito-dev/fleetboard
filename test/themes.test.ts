@@ -68,6 +68,19 @@ test("the owner's theme wins over a built-in one of the same name", async () => 
   assert.equal(themes.find((theme) => theme.id === "default")?.builtIn, false);
 });
 
+test("retired theme redirects replace only the theme and preserve wall options", async t => {
+  const { fixture } = await import("./helpers.ts");
+  const { root } = await fixture(t);
+  for (const [from, to] of [
+    ["/?theme=studio&tv&primary=Office+PC", "/?theme=default&tv&primary=Office%20PC"],
+    ["/?theme=terminal-neon&theme=studio&demo", "/?theme=terminal&demo"],
+  ]) {
+    const res = await fetch(root + from, { redirect: "manual" });
+    assert.equal(res.status, 302);
+    assert.equal(res.headers.get("location"), to);
+  }
+});
+
 test("a retired theme has the same replacement on the wall and in the picker", async t => {
   const { fixture } = await import("./helpers.ts");
   const { readStore, savePrivate } = await import("../src/store.ts");

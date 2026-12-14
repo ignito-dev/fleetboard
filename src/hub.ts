@@ -25,6 +25,16 @@ export interface Hub {
   close(): Promise<void>;
 }
 
+// Keep the destination fixed and preserve bare flags such as ?tv and ?manage.
+function localLocation(path: "/" | "/link" | "/manage", params: URLSearchParams): string {
+  const query = Array.from(params, ([key, value]) => {
+    const name = encodeURIComponent(key);
+    if (name && !value) return name;
+    return name + "=" + encodeURIComponent(value);
+  });
+  return query.length ? path + "?" + query.join("&") : path;
+}
+
 async function readPost(req: IncomingMessage): Promise<Record<string, unknown>> {
   const { origin, host } = req.headers;
   if (!host || (origin !== "http://" + host && origin !== "https://" + host) ||
@@ -179,14 +189,14 @@ export async function startHub(options: Options): Promise<Hub> {
         const theme = await resolveTheme(id, options.builtInOnly);
         if (theme !== id) {
           url.searchParams.set("theme", theme);
-          response.writeHead(302, { location: "/" + url.search }).end();
+          response.writeHead(302, { location: localLocation("/", url.searchParams) }).end();
           return;
         }
       }
       if (path === "/api/link/status") return json(auth.status(request));
       if (path === "/manage.html" || path === "/link.html" || path === "/index.html") {
-        const target = path === "/index.html" ? "/" : path.slice(0, -5);
-        response.writeHead(302, { location: target + url.search }).end();
+        const target = path === "/manage.html" ? "/manage" : path === "/link.html" ? "/link" : "/";
+        response.writeHead(302, { location: localLocation(target, url.searchParams) }).end();
         return;
       }
       if (path === "/manage" && !owner(request, readStore(storePath))) {
