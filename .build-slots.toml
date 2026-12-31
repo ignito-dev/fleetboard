@@ -1,0 +1,4 @@
+version = 1
+project = "fleetboard"
+project_id = "5b9bc6b1-c98a-4a7a-87c2-e8cb88a6e227"
+exclude = ["node_modules", "dist", "fleetboard-shots", "data", "apps/android/.gradle", "apps/android/app/build", "apps/samsung/build"]
